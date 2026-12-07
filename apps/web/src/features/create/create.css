@@ -1,0 +1,594 @@
+.create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "content" "result" "notes";
+  gap: var(--sp-5);
+  /* Room for the docked actions, which float over the end of the page. */
+  padding-bottom: calc(var(--control-h) + var(--sp-5));
+}
+
+.create__content,
+.create__result,
+.create__notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-4);
+}
+
+.create__content {
+  grid-area: content;
+}
+
+.create__result {
+  grid-area: result;
+}
+
+.create__notes {
+  grid-area: notes;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--rule);
+}
+
+.create__verdict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: var(--control-h);
+}
+
+.create-undo,
+.create__tools {
+  display: flex;
+  flex: none;
+}
+
+/* Phone: the dock and the verdict fill the bottom half, so toasts drop from the top. */
+:root:has(.create) {
+  --toast-top: calc(var(--topbar-h) + var(--sp-2));
+  --toast-bottom: auto;
+}
+
+:root:has(.create__dock) {
+  --dock-h: calc(var(--control-h) + 2 * var(--sp-2) + 1px);
+}
+
+:root:has(.create__dock .create-glance) {
+  --dock-h: calc(var(--control-h) + 3rem + 3 * var(--sp-2) + 1px);
+}
+
+/* Phone: the one action that must always be in reach sits above the navigation. */
+.create__dock {
+  position: fixed;
+  z-index: var(--z-bar);
+  inset: auto 0 calc(var(--bottombar-h) + env(safe-area-inset-bottom));
+  padding: var(--sp-2) var(--page-pad);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.export-bar {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.export-bar__actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* The download button and its menu read as one split control. */
+.export-bar__actions > .ui-button--primary {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-end: calc(1px - var(--sp-2));
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.export-bar__actions .ui-menu__trigger {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* At 320px (a zoomed phone) the labelled button pushes the format menu off screen. */
+@media (max-width: 359.98px) {
+  .export-bar__customize {
+    padding-inline: var(--sp-3);
+  }
+
+  .export-bar__customize-label {
+    display: none;
+  }
+}
+
+.content-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-3);
+}
+
+.content-form__cell {
+  display: grid;
+  grid-column: 1 / -1;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.content-form__cell--half {
+  grid-column: auto;
+}
+
+.content-refusal {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-inline-start: 3px solid var(--negative);
+  border-radius: var(--radius-chip);
+  background: var(--negative-bg);
+  color: var(--negative-ink);
+}
+
+.content-refusal__title {
+  font-size: var(--fs-lg);
+}
+
+.content-acknowledge {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--negative);
+  border-radius: var(--radius-control);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.content-acknowledge input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 1px 0 0;
+  accent-color: var(--negative);
+}
+
+/* The proof table: a tinted well of fixed size that holds the code on its own paper. */
+.create-preview {
+  display: grid;
+  /* Definite tracks, so the image's percentage limits have something to measure against. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 17rem;
+  padding: var(--sp-5);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.create-preview__code {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.create-preview[data-status="rendering"] .create-preview__code {
+  opacity: 0.6;
+}
+
+.create-preview__empty {
+  max-width: 16rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.create-preview__sample {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: var(--sp-3);
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.create-preview__caption {
+  max-width: 16rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.create-arrival {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+
+.create-arrival__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.create-preview--compact {
+  flex: none;
+}
+
+.create-status {
+  min-width: 0;
+}
+
+/* Labels are short by design; a wrapped pill would push the tools around. */
+.create-status .ui-pill,
+.create-glance__status .ui-pill {
+  white-space: nowrap;
+}
+
+/* Holds two lines while the check runs, so the download button below does not jump. */
+.create-summary {
+  display: grid;
+  gap: 2px;
+  min-height: calc(2 * 1.45 * var(--fs-sm));
+  margin-top: calc(-1 * var(--sp-2));
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.create-summary__detail {
+  color: var(--text);
+}
+
+.create-status__score {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.create-findings {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+
+.create-findings__verdict {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  border-radius: var(--radius-control);
+}
+
+.create-findings > .ui-notice-list,
+.create-findings > .ui-notice {
+  justify-self: stretch;
+}
+
+.create-findings__method {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.create-findings__fixes {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--rule);
+}
+
+.create-findings__fixes .ui-button {
+  justify-content: flex-start;
+  height: auto;
+  padding-block: var(--sp-2);
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
+}
+
+.create-findings__lab {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+}
+
+.create-findings__lab > summary {
+  width: fit-content;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.create-findings__title {
+  font-family: var(--font-text);
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+}
+
+.create-spec {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.create-spec__row {
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.create-spec__row:nth-child(even) {
+  border-inline-start: 1px solid var(--border);
+}
+
+.create-spec__row:nth-child(n + 3) {
+  border-top: 1px solid var(--border);
+}
+
+.create-spec dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.create-spec dd {
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.style-sheet__glance {
+  position: sticky;
+  z-index: 1;
+  top: calc(-1 * var(--sp-2));
+  padding-block: var(--sp-2);
+  background: var(--surface);
+}
+
+.create-glance {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.create-glance__status {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.style-sheet__glance .create-glance {
+  display: grid;
+  grid-template: 1fr 1fr / auto minmax(0, 1fr);
+  column-gap: var(--sp-4);
+}
+
+.style-sheet__glance .create-preview--compact {
+  grid-row: span 2;
+  width: 9.5rem;
+  height: 9.5rem;
+  padding: var(--sp-2);
+}
+
+.style-sheet__glance .create-glance__status {
+  align-self: end;
+}
+
+.style-sheet__glance .create-undo {
+  align-self: start;
+  margin-inline-start: calc(-1 * var(--sp-2));
+}
+
+.create:has(.create__dock .create-glance) {
+  padding-bottom: calc(var(--control-h) + 3rem + var(--sp-2) + var(--sp-5));
+}
+
+.create__dock .create-glance {
+  margin-bottom: var(--sp-2);
+}
+
+.create__dock .create-preview--compact {
+  width: 3rem;
+  height: 3rem;
+  padding: 2px;
+}
+
+.export-bar__gate {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+
+.style-stack,
+.style-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.style-section + .style-section,
+.style-contrast + .style-section {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--rule);
+}
+
+.style-section__title {
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+}
+
+.style-note {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.style-contrast,
+.style-action {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+
+.style-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2);
+}
+
+.style-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sp-3);
+}
+
+.style-templates .ui-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+}
+
+/* Six frames split evenly at every width, so none is left alone on a row. */
+.style-frames .ui-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.style-templates .ui-tiles__face,
+.style-frames .ui-tiles__face {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--sp-2);
+}
+
+.style-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-chip);
+  background: var(--code-plate);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+.style-thumb__code {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.style-logo {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+
+.style-logo__image {
+  width: 5rem;
+  height: 5rem;
+  padding: var(--sp-2);
+  object-fit: contain;
+  border-radius: var(--radius-control);
+  background: var(--code-plate);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+.style-logo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+@media (min-width: 900px) {
+  .create {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-areas: "content result" "notes result" "style result";
+    gap: var(--sp-6) var(--sp-8);
+    align-items: start;
+    padding-bottom: 0;
+  }
+
+  .create__style {
+    grid-area: style;
+    min-width: 0;
+  }
+
+  /* With room to spare, every content type is visible at once. */
+  .create__content .ui-chips {
+    flex-wrap: wrap;
+  }
+
+  .create__result {
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--sp-6));
+  }
+
+  /* Toasts keep clear of the panel being worked in: under the result here, the content wider up. */
+  :root:has(.create) {
+    --toast-top: auto;
+    --toast-bottom: var(--sp-6);
+    --toast-width: 20rem;
+    --dock-h: 0px;
+  }
+
+  /* A failed check grows the column past the fold; the download stays in reach. */
+  .create__dock {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    margin-block: calc(-1 * var(--sp-2));
+    padding-inline: 0;
+    border: 0;
+  }
+
+  .create-preview {
+    height: 20rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .create {
+    grid-template-columns: minmax(18rem, 1fr) 22rem minmax(26rem, 1.4fr);
+    grid-template-areas: "content result style" "notes result style";
+    grid-template-rows: auto 1fr;
+  }
+
+  .create__style {
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--sp-6));
+    display: flex;
+    max-height: calc(100dvh - var(--topbar-h) - 2 * var(--sp-6));
+  }
+
+  :root:has(.create) {
+    --toast-align: start;
+    --toast-width: 18rem;
+  }
+
+  .create__style > .ui-side-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .create-preview {
+    height: 22rem;
+  }
+}
+
+/* A laptop screen: a smaller preview keeps the download above the fold. */
+@media (min-width: 900px) and (max-height: 800px) {
+  .create-preview {
+    height: 17rem;
+  }
+}

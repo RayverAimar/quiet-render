@@ -1,0 +1,76 @@
+.ui-tabs__list {
+  display: flex;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+  /* Keeps a revealed tab clear of the edge fade. */
+  scroll-padding-inline: var(--sp-8);
+}
+
+.ui-tabs__list[data-overflow="end"] {
+  mask-image: linear-gradient(to left, transparent, #000 var(--sp-8));
+}
+
+.ui-tabs__list[data-overflow="start"] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--sp-8));
+}
+
+.ui-tabs__list[data-overflow="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--sp-8),
+    #000 calc(100% - var(--sp-8)),
+    transparent
+  );
+}
+
+.ui-tabs__tab {
+  flex: none;
+  min-height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border: 0;
+  /* The 2px underline sits on the list's rule. */
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  white-space: nowrap;
+  transition-property: color, border-color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+@media (hover: hover) {
+  .ui-tabs__tab:hover {
+    color: var(--text);
+  }
+}
+
+.ui-tabs__tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ui-tabs__tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.ui-tabs__panel {
+  padding-top: var(--sp-5);
+}
+
+/* Forced colors paint transparent borders, so only the selected tab keeps one. */
+@media (forced-colors: active) {
+  .ui-tabs__tab {
+    border-bottom-color: Canvas;
+  }
+
+  .ui-tabs__tab[aria-selected="true"] {
+    border-bottom-color: Highlight;
+  }
+}

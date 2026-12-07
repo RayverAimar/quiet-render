@@ -1,0 +1,78 @@
+.ui-color {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.ui-color__row {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.ui-color__picker {
+  appearance: none;
+  flex: none;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.ui-color__picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.ui-color__picker::-webkit-color-swatch {
+  border: 0;
+}
+
+.ui-color__picker::-moz-color-swatch {
+  border: 0;
+}
+
+.ui-color__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ui-color__swatches-label {
+  flex-basis: 100%;
+  float: left;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ui-color__swatch {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+  transition: scale var(--dur-fast) var(--ease);
+}
+
+.ui-color__swatch:active {
+  scale: 0.96;
+}
+
+.ui-color__swatch--on {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--primary);
+}
+
+.ui-color__swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}

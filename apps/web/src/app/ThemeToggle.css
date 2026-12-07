@@ -1,0 +1,21 @@
+.theme-toggle {
+  position: relative;
+}
+
+/* Both icons stay mounted and cross-fade, so the swap has an exit as well as an entrance. */
+.theme-toggle__icon {
+  grid-area: 1 / 1;
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+  transition-property: opacity, scale, filter;
+  transition-duration: var(--dur-slow);
+  transition-timing-function: var(--ease);
+}
+
+.theme-toggle[data-theme-now="dark"] .theme-toggle__icon--sun,
+.theme-toggle[data-theme-now="light"] .theme-toggle__icon--moon {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
+}

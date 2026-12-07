@@ -1,0 +1,46 @@
+import { defineMessages } from "../../../i18n/define";
+
+export const exporting = defineMessages("createExport", {
+  es: {
+    downloadPng: "Descargar PNG",
+    downloadAnyway: "Descargar de todos modos",
+    moreFormats: "Más formatos",
+    svg: "Descargar SVG",
+    pdf: "Descargar PDF",
+    copy: "Copiar PNG",
+    share: "Compartir",
+    working: "Probando el archivo…",
+    confirmNote: "El archivo no pasó la prueba de lectura. Arréglalo o descárgalo igual.",
+    review: "Ver cómo arreglarlo",
+    blockedNote:
+      "Un lector lee otro contenido en este archivo, así que no lo exportamos. Cambia el diseño y vuelve a intentar.",
+    acknowledgeFirst: "Marca la casilla de riesgo para descargar.",
+    copied: "Copiado como imagen.",
+    downloaded: "Descargado: {name}",
+    failed: "No pudimos crear el archivo. Vuelve a intentar.",
+    sizePx: "{width} px a {dpi} DPI",
+    sizeCm: "{cm} cm ({width} px)",
+    changeSize: "Cambiar tamaño",
+  },
+  en: {
+    downloadPng: "Download PNG",
+    downloadAnyway: "Download anyway",
+    moreFormats: "More formats",
+    svg: "Download SVG",
+    pdf: "Download PDF",
+    copy: "Copy PNG",
+    share: "Share",
+    working: "Testing the file…",
+    confirmNote: "The file didn't pass the scan test. Fix it or download it anyway.",
+    review: "See how to fix it",
+    blockedNote:
+      "A scanner reads different content in this file, so we don't export it. Change the design and try again.",
+    acknowledgeFirst: "Tick the risk box to download.",
+    copied: "Copied as an image.",
+    downloaded: "Downloaded: {name}",
+    failed: "We couldn't create the file. Try again.",
+    sizePx: "{width} px at {dpi} DPI",
+    sizeCm: "{cm} cm ({width} px)",
+    changeSize: "Change size",
+  },
+});

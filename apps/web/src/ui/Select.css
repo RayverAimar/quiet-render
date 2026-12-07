@@ -1,0 +1,19 @@
+.ui-select {
+  position: relative;
+  display: block;
+}
+
+.ui-select__control {
+  appearance: none;
+  padding-inline-end: var(--sp-8);
+  cursor: pointer;
+}
+
+.ui-select__chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--sp-3);
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}

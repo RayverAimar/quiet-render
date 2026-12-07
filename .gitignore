@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+*.tsbuildinfo
+.DS_Store
+.taste-skill/
+
+.shots/
+
+# Redesign audits and prototypes, kept local
+design/

@@ -1,0 +1,30 @@
+.ui-notice {
+  display: flex;
+  gap: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+/* Centres the 16px icon on the first line of text. */
+.ui-notice__icon {
+  flex: none;
+  margin-top: calc((1.45em - 16px) / 2);
+}
+
+.ui-notice--caution {
+  color: var(--text);
+}
+
+.ui-notice--caution .ui-notice__icon {
+  color: var(--caution);
+}
+
+.ui-notice--danger {
+  color: var(--negative);
+}
+
+.ui-notice-list {
+  display: grid;
+  gap: var(--sp-2);
+}

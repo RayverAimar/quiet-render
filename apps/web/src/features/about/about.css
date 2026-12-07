@@ -1,0 +1,118 @@
+.about__section {
+  display: grid;
+  gap: var(--sp-3);
+  padding-block: var(--sp-5);
+  border-top: 1px solid var(--rule);
+}
+
+.about {
+  max-width: 44rem;
+}
+
+.about__body {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.about__heading {
+  font-size: var(--fs-lg);
+}
+
+.about__subheading {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-md);
+}
+
+.about__meta {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.about__where {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.about__where-row {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.about__where dt {
+  font-weight: 600;
+}
+
+.about__where dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.about__tests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+
+.about__tests li {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--radius-chip);
+  background: var(--raised);
+  font-size: var(--fs-sm);
+}
+
+.about__steps {
+  display: grid;
+  gap: var(--sp-2);
+  padding-left: var(--sp-5);
+  list-style: decimal;
+}
+
+.about__credits {
+  display: grid;
+  gap: var(--sp-4);
+  padding: 0;
+  list-style: none;
+}
+
+.about__credit {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+}
+
+.about__credit-name {
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .about__where-row {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+}
+
+/* Desktop: each heading holds a margin column beside its text, which keeps a readable measure. */
+@media (min-width: 1100px) {
+  .about {
+    max-width: 68rem;
+  }
+
+  .about__section {
+    grid-template-columns: 16rem minmax(0, 44rem);
+    gap: var(--sp-10);
+    padding-block: var(--sp-8);
+  }
+
+  .about__heading {
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--sp-5));
+    align-self: start;
+  }
+
+  .about__credits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-5) var(--sp-6);
+  }
+}

@@ -1,0 +1,11 @@
+.ui-code-image {
+  background: var(--code-plate);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+/* A plate would show square corners outside a rounded frame. */
+.ui-code-image--own-edge {
+  background: none;
+  outline: none;
+}

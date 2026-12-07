@@ -1,0 +1,17 @@
+.ui-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+@media (min-width: 600px) {
+  .ui-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .ui-actions--end {
+    justify-content: flex-end;
+  }
+}

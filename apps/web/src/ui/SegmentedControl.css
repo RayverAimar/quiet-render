@@ -1,0 +1,77 @@
+.ui-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: var(--active);
+}
+
+.ui-segmented--block {
+  display: flex;
+}
+
+.ui-segmented__item {
+  position: relative;
+  flex: 1 0 auto;
+  cursor: pointer;
+}
+
+/* Concentric with the track: its radius minus the 2px padding. */
+.ui-segmented__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: calc(var(--control-h) - 4px);
+  padding: 0 var(--sp-4);
+  border-radius: calc(var(--radius-control) - 2px);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+  transition-property: background-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+.ui-segmented--sm .ui-segmented__face {
+  min-height: calc(var(--control-h) - 0.75rem);
+  padding: 0 var(--sp-3);
+}
+
+@media (hover: hover) {
+  .ui-segmented__item:hover .ui-segmented__face {
+    color: var(--text);
+  }
+}
+
+.ui-segmented__item input:checked + .ui-segmented__face {
+  background: var(--selected);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.ui-segmented__item input:focus-visible + .ui-segmented__face {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The compact face keeps a 44px hit area wherever controls are sized for touch. */
+@media not ((min-width: 900px) and (pointer: fine)) {
+  .ui-segmented--sm .ui-segmented__item {
+    margin-block: -6px;
+    padding-block: 6px;
+  }
+
+  .ui-segmented--sm .ui-segmented__face {
+    min-width: var(--control-h);
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-segmented__item input:checked + .ui-segmented__face {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}

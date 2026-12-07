@@ -1,0 +1,191 @@
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.shell__skip {
+  position: fixed;
+  z-index: var(--z-toast);
+  top: var(--sp-2);
+  left: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  translate: 0 -200%;
+}
+
+.shell__skip:focus-visible {
+  translate: 0 0;
+}
+
+.shell__bar {
+  position: sticky;
+  z-index: var(--z-bar);
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  height: var(--topbar-h);
+  padding-inline: var(--sp-4) var(--sp-2);
+  background: var(--ground);
+}
+
+.shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.shell__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* Phone: the destinations sit under the thumb, in a bar on the frame's tint. */
+.shell__nav {
+  position: fixed;
+  z-index: var(--z-bar);
+  inset: auto 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: var(--ground);
+}
+
+.shell__links {
+  display: flex;
+  height: var(--bottombar-h);
+}
+
+.shell__link-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.shell__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.shell__link::after {
+  content: "";
+  position: absolute;
+  inset: -1px 25% auto;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.shell__link[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.shell__link[aria-current="page"]::after {
+  opacity: 1;
+}
+
+.shell__link:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (forced-colors: active) {
+  .shell__link[aria-current="page"]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+.shell__sheet {
+  min-width: 0;
+  padding-bottom: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+
+.shell__sheet:focus {
+  outline: none;
+}
+
+.shell__status {
+  padding: var(--sp-8) var(--page-pad);
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .shell__bar {
+    justify-content: flex-start;
+    gap: var(--sp-8);
+    padding-inline: var(--sp-5) var(--sp-3);
+  }
+
+  /* Desktop: the same list moves into the frame's top bar as text tabs. */
+  .shell__nav {
+    position: static;
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+  }
+
+  .shell__links {
+    gap: var(--sp-1);
+    height: 100%;
+  }
+
+  .shell__link-item {
+    flex: none;
+  }
+
+  .shell__link {
+    padding-inline: var(--sp-3);
+    font-size: var(--fs-md);
+  }
+
+  .shell__link::after {
+    inset: auto var(--sp-3) 10px;
+  }
+
+  .shell__link-icon {
+    display: none;
+  }
+
+  .shell__tools {
+    margin-inline-start: auto;
+  }
+
+  .shell__sheet {
+    margin: 0 var(--sheet-inset) var(--sheet-inset);
+    padding-bottom: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sheet);
+  }
+}
+
+@media (hover: hover) {
+  .shell__link:hover {
+    color: var(--text);
+  }
+}

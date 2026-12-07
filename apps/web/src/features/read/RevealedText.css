@@ -1,0 +1,8 @@
+.revealed-hidden {
+  margin-inline: 1px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-chip);
+  background: var(--negative-bg);
+  color: var(--negative-ink);
+  font-size: var(--fs-xs);
+}

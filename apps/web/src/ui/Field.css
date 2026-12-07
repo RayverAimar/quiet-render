@@ -1,0 +1,76 @@
+.ui-field {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.ui-field__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.ui-field__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.ui-field__note {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ui-field__note--error {
+  color: var(--negative);
+}
+
+/* Shared by text inputs, text areas and selects. 1rem text keeps iOS from zooming on focus. */
+.ui-input {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.ui-input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .ui-input:hover:not(:disabled, :focus-visible) {
+    border-color: var(--muted);
+  }
+}
+
+.ui-input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.ui-input[aria-invalid="true"] {
+  border-color: var(--negative);
+}
+
+.ui-input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--negative);
+}
+
+.ui-input:disabled {
+  background: var(--raised);
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+@media (min-width: 900px) and (pointer: fine) {
+  .ui-input {
+    font-size: var(--fs-md);
+  }
+}

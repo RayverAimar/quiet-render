@@ -1,0 +1,14 @@
+.ui-middle-truncate {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.ui-middle-truncate__head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-middle-truncate__tail {
+  flex: none;
+}

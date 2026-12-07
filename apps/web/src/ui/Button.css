@@ -1,0 +1,70 @@
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--control-h);
+  padding: 0 var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  transition-property: scale, background-color, border-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+.ui-button:disabled {
+  border-color: transparent;
+  background: var(--active);
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.ui-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+/* A leading icon carries less visual weight than text, so its side gets less padding. */
+.ui-button--with-icon {
+  padding-inline-start: var(--sp-3);
+}
+
+.ui-button--sm {
+  min-height: calc(var(--control-h) - 0.5rem);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.ui-button--block {
+  width: 100%;
+}
+
+.ui-button--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.ui-button--secondary {
+  border-color: var(--control);
+  background: var(--surface);
+}
+
+@media (hover: hover) {
+  .ui-button--primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--primary) 86%, var(--surface));
+  }
+
+  .ui-button--secondary:hover:not(:disabled) {
+    background: var(--raised);
+  }
+
+  .ui-button--ghost:hover:not(:disabled) {
+    background: var(--active);
+  }
+}

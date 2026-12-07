@@ -1,0 +1,5 @@
+.ui-input--area {
+  padding-block: var(--sp-3);
+  line-height: var(--lh-text);
+  resize: vertical;
+}

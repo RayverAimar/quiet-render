@@ -1,0 +1,44 @@
+.kit,
+.kit__specimen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kit {
+  gap: var(--sp-8);
+}
+
+.kit__specimen {
+  gap: var(--sp-4);
+}
+
+.kit__title {
+  font-size: var(--fs-lg);
+}
+
+.kit__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.kit__body > .ui-field,
+.kit__body > .ui-switch,
+.kit__body > .ui-tabs,
+.kit__body > .ui-chips,
+.kit__body > .ui-notice-list,
+.kit__body > .ui-side-panel,
+.kit__body > .ui-empty {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.kit__icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 10rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

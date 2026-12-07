@@ -1,0 +1,72 @@
+.ui-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: var(--sp-5) var(--page-pad) var(--sp-8);
+}
+
+/* One readable column on the same left edge as wide pages, so titles never shift between sections. */
+.ui-page--narrow {
+  grid-template-columns: minmax(0, 44rem);
+}
+
+.ui-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-6);
+}
+
+.ui-page__heading {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: 40rem;
+}
+
+.ui-page__title {
+  font-size: var(--fs-xl);
+}
+
+.ui-page__lead {
+  color: var(--muted);
+}
+
+.ui-page__actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.ui-empty {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-5);
+  border: 1px dashed var(--control);
+  border-radius: var(--radius-card);
+}
+
+.ui-empty__title {
+  font-weight: 600;
+}
+
+.ui-empty__body {
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .ui-page {
+    padding-top: var(--sp-8);
+  }
+
+  .ui-page__title {
+    font-size: var(--fs-2xl);
+  }
+}
+
+/* Focused by script on a route change, never by Tab. */
+.ui-page__title:focus {
+  outline: none;
+}

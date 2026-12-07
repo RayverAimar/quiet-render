@@ -1,0 +1,30 @@
+.ui-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  transition-property: scale, background-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+.ui-icon-button:disabled {
+  color: var(--control);
+  cursor: not-allowed;
+}
+
+.ui-icon-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+@media (hover: hover) {
+  .ui-icon-button:hover:not(:disabled) {
+    background: var(--active);
+    color: var(--text);
+  }
+}

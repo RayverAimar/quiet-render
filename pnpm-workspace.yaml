@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# core-js (an optional dependency of jspdf) only prints a banner on install.
+allowBuilds:
+  core-js: false

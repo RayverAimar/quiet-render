@@ -1,0 +1,18 @@
+.ui-side-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ui-side-panel__title {
+  padding: var(--sp-4) var(--sp-5) var(--sp-2);
+  font-size: var(--fs-lg);
+}
+
+.ui-side-panel__body {
+  overflow-y: auto;
+  padding: var(--sp-2) var(--sp-5) var(--sp-5);
+}

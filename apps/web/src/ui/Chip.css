@@ -1,0 +1,72 @@
+.ui-chip,
+.ui-chips__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: calc(var(--control-h) - 0.25rem);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  transition-property: scale, background-color, border-color, color;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+.ui-chip:active,
+.ui-chips__item:active .ui-chips__face {
+  scale: 0.96;
+}
+
+@media (hover: hover) {
+  .ui-chip:hover,
+  .ui-chips__item:hover .ui-chips__face {
+    background: var(--raised);
+  }
+}
+
+.ui-chip[aria-pressed="true"],
+.ui-chips__item input:checked + .ui-chips__face {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.ui-chips {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  /* Room for the focus ring, which the scroll container would clip. */
+  margin: -3px;
+  padding: 3px;
+  scrollbar-width: none;
+  scroll-padding-inline: 3px;
+}
+
+/* Positioned so the hidden radio stays inside the scroller instead of widening the page. */
+.ui-chips__item {
+  position: relative;
+  flex: none;
+  cursor: pointer;
+}
+
+.ui-chips__item input:focus-visible + .ui-chips__face {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Forced colors drop backgrounds, so selection uses the system highlight pair. */
+@media (forced-colors: active) {
+  .ui-chip[aria-pressed="true"],
+  .ui-chips__item input:checked + .ui-chips__face {
+    forced-color-adjust: none;
+    border-color: SelectedItem;
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}

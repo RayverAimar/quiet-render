@@ -1,0 +1,82 @@
+/* Fixed colours, not theme tokens: the camera needs the same white plate in light and dark. */
+.display {
+  --display-ground: #000;
+  --display-plate: #fff;
+  --display-ink: #d4d4d8;
+
+  position: fixed;
+  inset: 0;
+  display: none;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: max(var(--sp-4), env(safe-area-inset-top)) var(--sp-4)
+    max(var(--sp-4), env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--display-ground);
+  color: var(--display-ink);
+  cursor: pointer;
+}
+
+.display[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: var(--sp-4);
+}
+
+.display::backdrop {
+  background: var(--display-ground);
+}
+
+.display__title {
+  font-size: var(--fs-lg);
+  color: var(--display-plate);
+  text-align: center;
+}
+
+.display__plate {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  /* Room left for the title and hints above and below. */
+  width: min(100%, 100dvh - 10rem);
+  aspect-ratio: 1;
+  padding: clamp(var(--sp-3), 4%, var(--sp-6));
+  border-radius: var(--radius-card);
+  background: var(--display-plate);
+}
+
+.display__code {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.display__hints {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.display__exit {
+  min-height: var(--control-h);
+  padding-inline: var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.display__exit:focus-visible {
+  outline: 2px solid var(--display-plate);
+  outline-offset: 2px;
+}

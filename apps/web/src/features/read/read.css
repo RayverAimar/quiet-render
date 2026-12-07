@@ -1,0 +1,177 @@
+.read-source {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px dashed var(--control);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition-property: border-color, background-color;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease);
+}
+
+.read-source--over {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.read-source__title {
+  font-size: var(--fs-lg);
+}
+
+.read-source__actions {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.read-source__hint {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.read-camera {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.read-camera__frame {
+  position: relative;
+  width: 100%;
+  /* Leaves the controls under the frame on screen on short phones. */
+  max-width: min(28rem, 50svh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: #000;
+}
+
+.read-camera__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Corner brackets drawn with gradients, so the aim guide needs no image. */
+.read-camera__target {
+  --corner: 12%;
+  position: absolute;
+  inset: 18%;
+  background:
+    linear-gradient(#fff, #fff) top left / var(--corner) 3px,
+    linear-gradient(#fff, #fff) top left / 3px var(--corner),
+    linear-gradient(#fff, #fff) top right / var(--corner) 3px,
+    linear-gradient(#fff, #fff) top right / 3px var(--corner),
+    linear-gradient(#fff, #fff) bottom left / var(--corner) 3px,
+    linear-gradient(#fff, #fff) bottom left / 3px var(--corner),
+    linear-gradient(#fff, #fff) bottom right / var(--corner) 3px,
+    linear-gradient(#fff, #fff) bottom right / 3px var(--corner);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+}
+
+.read-camera__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  max-width: 28rem;
+}
+
+.read-camera__status {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.read-result {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.read-result__header {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+
+.read-result__title {
+  font-size: var(--fs-xl);
+}
+
+/* Focused by script when the result appears, never by Tab. */
+.read-result__title:focus {
+  outline: none;
+}
+
+.read-content {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.read-content__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.read-content__text {
+  max-height: 16rem;
+  margin: 0;
+  overflow: auto;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.read-open {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.read-open__lead {
+  color: var(--muted);
+}
+
+.read-open__facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.read-open__facts dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.read-open__facts dd {
+  margin: 0 0 var(--sp-2);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.read-open__host {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+}
+
+.read-open__href {
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 600px) {
+  .read-source__actions,
+  .read-result__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

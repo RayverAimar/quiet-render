@@ -1,0 +1,84 @@
+/* Only groups the library for focus handling; its children stay items of the page grid. */
+.saved-library {
+  display: contents;
+}
+
+.saved-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+
+.saved-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.saved-card__stage {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  aspect-ratio: 1;
+  padding: var(--sp-3);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+}
+
+.saved-card__thumb {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.saved-card__meta {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.saved-card__name {
+  overflow: hidden;
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-card__date {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.saved-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+@media (min-width: 900px) {
+  /* Holds the shelf the cards will fill, instead of a note stretched across it. */
+  .saved-empty {
+    min-height: 18rem;
+    place-content: center;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .saved-empty .ui-empty__body {
+    max-width: 32rem;
+  }
+
+  .saved-grid {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--sp-4);
+  }
+}

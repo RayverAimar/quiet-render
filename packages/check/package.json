@@ -1,0 +1,22 @@
+{
+  "name": "@quiet-render/check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0"
+  },
+  "dependencies": {
+    "@quiet-render/encoder": "workspace:*",
+    "@quiet-render/render": "workspace:*",
+    "zxing-wasm": "3.1.8"
+  }
+}

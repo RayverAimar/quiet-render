@@ -1,0 +1,27 @@
+{
+  "name": "@quiet-render/render",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fonts": "./src/generated/fonts.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "fonts": "node scripts/build-fonts.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/bricolage-grotesque": "5.3.0",
+    "@fontsource/dm-mono": "5.3.0",
+    "@fontsource/newsreader": "5.3.0",
+    "opentype.js": "2.0.0",
+    "zxing-wasm": "3.1.8"
+  },
+  "dependencies": {
+    "@quiet-render/encoder": "workspace:*",
+    "valibot": "1.5.0"
+  }
+}

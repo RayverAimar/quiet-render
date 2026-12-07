@@ -1,0 +1,120 @@
+.ui-overlay {
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  opacity: 0;
+  transition-property: opacity, translate, overlay, display;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease);
+  transition-behavior: allow-discrete;
+}
+
+.ui-overlay[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.ui-overlay::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition-property: opacity, overlay, display;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease);
+  transition-behavior: allow-discrete;
+}
+
+.ui-overlay[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .ui-overlay[open],
+  .ui-overlay[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.ui-overlay__surface {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-overlay__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5);
+}
+
+.ui-overlay__title {
+  font-size: var(--fs-lg);
+}
+
+.ui-overlay__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-2) var(--sp-5) var(--sp-5);
+}
+
+.ui-overlay__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+}
+
+.ui-overlay--dialog {
+  inset: 0;
+  width: min(28rem, calc(100vw - 2 * var(--sp-4)));
+  max-height: calc(100dvh - 2 * var(--sp-4));
+  margin: auto;
+  translate: 0 8px;
+}
+
+.ui-overlay--dialog .ui-overlay__surface {
+  border-radius: var(--radius-sheet);
+}
+
+@starting-style {
+  .ui-overlay--dialog[open] {
+    translate: 0 8px;
+  }
+}
+
+.ui-overlay--sheet {
+  inset: auto 0 0;
+  width: 100%;
+  max-height: min(85dvh, 44rem);
+  translate: 0 24px;
+}
+
+.ui-overlay--fill {
+  height: min(85dvh, 44rem);
+}
+
+.ui-overlay--fill .ui-overlay__surface {
+  height: 100%;
+}
+
+.ui-overlay--fill .ui-overlay__body {
+  flex: 1 1 auto;
+}
+
+.ui-overlay--sheet .ui-overlay__surface {
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@starting-style {
+  .ui-overlay--sheet[open] {
+    translate: 0 24px;
+  }
+}

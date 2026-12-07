@@ -1,0 +1,119 @@
+:root {
+  color-scheme: light dark;
+
+  --ground: light-dark(#f3f2ef, #0c0c0d);
+  /* Transparent designs are judged on white, so that is what they are shown on. */
+  --code-plate: #ffffff;
+  --surface: light-dark(#ffffff, #151517);
+  --raised: light-dark(#f6f5f2, #1d1d20);
+  --active: light-dark(#e9e7e2, #29292d);
+  --selected: light-dark(#ffffff, #3d3d43);
+  --border: light-dark(#e4e2dc, #27272b);
+  --rule: light-dark(#eeece7, #1e1e21);
+  --control: light-dark(#c4c1b9, #4a4a50);
+  /* Edges that alone show where a control is (fields, switch tracks): 3:1 on every surface. */
+  --control-edge: light-dark(#86837c, #727279);
+  --text: light-dark(#15161a, #f4f4f5);
+  --muted: light-dark(#5a5b5f, #b4b4b8);
+  --faint: light-dark(#6b6b6e, #949498);
+
+  --primary: light-dark(#15161a, #f4f4f5);
+  --on-primary: light-dark(#ffffff, #15161a);
+  --accent: light-dark(#1a4fd6, #86a8ff);
+  --on-accent: light-dark(#ffffff, #0b1020);
+  --accent-soft: light-dark(#e9effd, #172038);
+
+  --positive: light-dark(#1e7b4f, #3fc07a);
+  --positive-bg: light-dark(#dcfae5, #172a1d);
+  --positive-ink: light-dark(#04250e, #6fdc9f);
+  --caution: light-dark(#92400e, #e0a84a);
+  --caution-bg: light-dark(#fff6da, #2b2212);
+  --caution-ink: light-dark(#6f3108, #f0c06c);
+  --negative: light-dark(#c4242a, #e5566f);
+  --negative-bg: light-dark(#ffedea, #2c1a20);
+  --negative-ink: light-dark(#831c1e, #f58a9c);
+  --neutral-bg: light-dark(#ebeae6, #26262a);
+  --neutral-ink: light-dark(#353638, #d2d2d6);
+
+  --scrim: light-dark(rgb(21 22 26 / 0.4), rgb(0 0 0 / 0.6));
+  --image-outline: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1));
+  --shadow-float:
+    0 1px 2px light-dark(rgb(21 22 26 / 0.08), rgb(0 0 0 / 0.5)),
+    0 12px 32px light-dark(rgb(21 22 26 / 0.14), rgb(0 0 0 / 0.6));
+
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", system-ui, sans-serif;
+  --font-text: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --lh-tight: 1.15;
+  --lh-text: 1.5;
+
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+
+  --radius-chip: 4px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-sheet: 16px;
+  --radius-pill: 999px;
+
+  --control-h: 2.75rem;
+  --topbar-h: 3rem;
+  --bottombar-h: 3.5rem;
+  --sheet-inset: 0px;
+  /* Height of a page's own docked actions above the navigation; 0 where there are none. */
+  --dock-h: 0px;
+  --page-pad: var(--sp-4);
+
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-bar: 10;
+  --z-float: 30;
+  --z-toast: 40;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --topbar-h: 3.5rem;
+    --sheet-inset: 8px;
+    --page-pad: var(--sp-8);
+  }
+}
+
+@media (min-width: 900px) and (pointer: fine) {
+  :root {
+    --control-h: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+}

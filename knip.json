@@ -1,0 +1,11 @@
+{
+  "ignoreWorkspaces": ["packages/*"],
+  "workspaces": {
+    ".": {
+      "ignoreDependencies": ["fast-check"]
+    },
+    "apps/web": {
+      "ignoreDependencies": ["pdfjs-dist"]
+    }
+  }
+}

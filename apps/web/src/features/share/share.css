@@ -1,0 +1,82 @@
+.share-reading {
+  color: var(--muted);
+}
+
+.share-review {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.share-review__stage {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 15rem;
+  padding: var(--sp-5);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.share-review__code {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+.share-review__content {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.share-review__heading {
+  font-size: var(--fs-lg);
+}
+
+.share-review__type {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.share-review__fields {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.share-review__field {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.share-review__field dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.share-review__field dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.share-dialog {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.share-dialog__lead {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.share-dialog__link .ui-input {
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+}
