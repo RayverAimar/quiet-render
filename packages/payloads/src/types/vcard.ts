@@ -8,7 +8,8 @@ import {
   unescapeText,
 } from "../core/content-lines";
 import { checkText, type Findings, merge } from "../core/text";
-import { analyzeUrl } from "../safety/url";
+import { bodyFindings } from "../safety/actions";
+import { analyzeUrl, encodeUrl } from "../safety/url";
 import { isEmailAddress } from "./email";
 
 export type VCardPhoneType = "cell" | "work" | "home" | "fax" | "voice";
@@ -104,7 +105,7 @@ function checkFields(input: VCardInput, findings: Findings): void {
     const field = `emails.${i}.address`;
     merge(findings, checkText(field, e.address, false));
     if (!isEmailAddress(e.address.trim())) {
-      findings.issues.push(issue(field, "email.invalid_address"));
+      findings.issues.push(issue(field, "email.invalid_address", { address: e.address.trim() }));
     }
   });
   input.addresses?.forEach((a, i) => {
@@ -126,8 +127,9 @@ function compile(input: VCardInput) {
       findings.issues.push(issue(field, "url.dangerous_scheme"));
     }
     findings.warnings.push(...urlFindings.map((f) => ({ ...f, field })));
-    return normalized ?? "";
+    return normalized === null ? "" : encodeUrl(normalized);
   });
+  merge(findings, bodyFindings("note", input.note ?? ""));
 
   const name = [input.lastName, input.firstName, input.middleName, input.prefix, input.suffix];
   const lines = [

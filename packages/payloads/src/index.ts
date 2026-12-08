@@ -1,5 +1,14 @@
+export { type Campaign, NO_CAMPAIGN } from "./core/campaign";
 export { type BuildResult, type ContentCodec, PayloadInputError } from "./core/codec";
 export {
+  CAUTION_ORDER,
+  type CautionCode,
+  cautionRank,
+  HIDDEN_CHARACTER_CODES,
+  HIDDEN_CHARACTER_KINDS,
+  type HiddenCharacterCode,
+  type HiddenKind,
+  hiddenKindOf,
   ISSUE_CODES,
   type Issue,
   type IssueCode,
@@ -16,8 +25,15 @@ export {
   normalizePhoneNumber,
   type PhoneNormalization,
 } from "./core/phone";
-export { checkText } from "./core/text";
+export { checkText, removeInvisible, splitInvisible, type TextPiece } from "./core/text";
+export { isTimeZone, zoneOffsetMinutes } from "./core/zone";
 export { type DetectedContent, detectContentType } from "./detect";
+export {
+  actionFindings,
+  dialsServiceCode,
+  isOpenWifi,
+  QUIET_URL_CODES,
+} from "./safety/actions";
 export {
   crc16CcittFalse,
   detectPaymentPayload,
@@ -27,7 +43,14 @@ export {
   type PaymentReason,
   parseEmvTlv,
 } from "./safety/payment";
-export { analyzeUrl, LONG_URL_LENGTH, registrableDomain, type UrlAnalysis } from "./safety/url";
+export { toUnicodeLabel } from "./safety/punycode";
+export {
+  analyzeUrl,
+  LONG_URL_LENGTH,
+  linksIn,
+  registrableDomain,
+  type UrlAnalysis,
+} from "./safety/url";
 export { type EmailInput, email } from "./types/email";
 export { type EventInput, type EventMoment, event } from "./types/event";
 export { type GeoInput, geo } from "./types/geo";
@@ -45,4 +68,4 @@ export {
   vcard,
 } from "./types/vcard";
 export { type WhatsappInput, whatsapp } from "./types/whatsapp";
-export { type WifiInput, type WifiSecurity, wifi } from "./types/wifi";
+export { type WifiInput, type WifiSecurity, wifi, wifiPasswordSpan } from "./types/wifi";

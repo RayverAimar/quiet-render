@@ -87,6 +87,10 @@ Black on white passes every case for versions 1–25 at L–H. Perspective is ca
 because version 1 has no alignment pattern and zxing loses it beyond that. The suite and the
 degradations are internal (`lab: false` skips the suite); the root export is `runCheck`, the zxing
 setup, `jsqrDecoder`, `checkStatic`, `THRESHOLDS`, `PRINT_MODEL` and the input and result types.
+The colour measures are exported too, so an app judges contrast exactly as the check does:
+`relativeLuminance(rgb)` and `contrastRatio(a, b)` (WCAG 2), `parseHex("#rgb" | "#rrggbb")` and
+`worstContrast({ foreground, eyes, background })` (the lowest paint-to-background ratio, the paint
+it belongs to, and whether any paint is lighter than the background).
 
 ## Print size
 

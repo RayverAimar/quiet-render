@@ -4,10 +4,17 @@ export {
   type LogoBudget,
   type LogoGeometry,
   logoBudget,
+  logoUsage,
   maxLogoRatio,
+  quietLogoRatio,
 } from "./budget/logo-budget";
 export { type LogoRoom, type LogoRoomRequest, makeRoomForLogo } from "./budget/make-room";
-export { encodeOptionsFor, type Purpose } from "./design/encode-options";
+export {
+  encodeForDesign,
+  encodeOptionsFor,
+  fallbackEcl,
+  type Purpose,
+} from "./design/encode-options";
 export {
   type DesignIssue,
   defaultDesign,
@@ -64,4 +71,4 @@ export {
   rasterize,
 } from "./raster/rasterize";
 export type { FontData } from "./text/font";
-export { missingGlyphs } from "./text/text-outline";
+export { missingGlyphs, textOutline } from "./text/text-outline";

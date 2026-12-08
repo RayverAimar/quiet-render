@@ -3,6 +3,7 @@ import { issue } from "../core/codes";
 import { parseFieldRecord, unescapeFieldValue } from "../core/fields";
 import { decodePercent, parseQuery } from "../core/percent";
 import { checkText, type Findings, merge, normalizeNewlines } from "../core/text";
+import { bodyFindings } from "../safety/actions";
 
 export interface EmailInput {
   to: string;
@@ -28,7 +29,7 @@ function checkAddress(field: string, address: string, findings: Findings): void 
   merge(findings, checkText(field, address, false));
   if (address.trim() === "") findings.issues.push(issue(field, "required"));
   else if (!isEmailAddress(address.trim())) {
-    findings.issues.push(issue(field, "email.invalid_address"));
+    findings.issues.push(issue(field, "email.invalid_address", { address: address.trim() }));
   }
 }
 
@@ -39,6 +40,8 @@ function compile(input: EmailInput) {
   for (const [i, a] of (input.bcc ?? []).entries()) checkAddress(`bcc.${i}`, a, findings);
   merge(findings, checkText("subject", input.subject ?? "", false));
   merge(findings, checkText("body", input.body ?? "", true));
+  merge(findings, bodyFindings("subject", input.subject ?? ""));
+  merge(findings, bodyFindings("body", input.body ?? ""));
 
   const headers: string[] = [];
   const list = (addresses: readonly string[] | undefined) =>

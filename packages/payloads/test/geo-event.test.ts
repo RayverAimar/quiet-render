@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { type EventInput, event, type GeoInput, geo } from "../src";
+import { type EventInput, event, type GeoInput, geo, isTimeZone, zoneOffsetMinutes } from "../src";
 
 const crlf = (...lines: string[]) => `${lines.join("\r\n")}\r\n`;
-const HEAD = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Quiet Render//EN", "BEGIN:VEVENT"];
+const HEAD = [
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "PRODID:-//Quiet Render//EN",
+  "BEGIN:VEVENT",
+  "UID:u1",
+];
 const TAIL = ["END:VEVENT", "END:VCALENDAR"];
 
 describe("geo", () => {
@@ -67,6 +73,7 @@ describe("geo", () => {
 describe("event build", () => {
   it("writes a floating timed event", () => {
     const input: EventInput = {
+      uid: "u1",
       title: "Cena, fin de año; amigos",
       start: { date: "2026-12-31", time: "20:00" },
       end: { date: "2027-01-01", time: "01:30" },
@@ -90,6 +97,7 @@ describe("event build", () => {
 
   it("converts local times to UTC when an offset is given", () => {
     const { payload, warnings } = event.build({
+      uid: "u1",
       title: "Reunión",
       start: { date: "2026-12-31", time: "20:00" },
       utcOffsetMinutes: -300,
@@ -98,9 +106,40 @@ describe("event build", () => {
     expect(warnings.map((w) => w.code)).toEqual(["event.no_end"]);
   });
 
+  it("converts local times to UTC in a named zone, daylight saving included", () => {
+    const build = (timeZone: string, date: string) =>
+      event.build({ uid: "u1", title: "x", start: { date, time: "10:00" }, timeZone });
+    expect(build("America/Lima", "2026-12-31").payload).toContain("DTSTART:20261231T150000Z");
+    expect(build("America/New_York", "2026-01-15").payload).toContain("DTSTART:20260115T150000Z");
+    expect(build("America/New_York", "2026-07-15").payload).toContain("DTSTART:20260715T140000Z");
+    expect(build("Asia/Kolkata", "2026-07-15").payload).toContain("DTSTART:20260715T043000Z");
+    expect(build("Asia/Kolkata", "2026-07-15").warnings.map((w) => w.code)).toEqual([
+      "event.no_end",
+    ]);
+  });
+
+  it("rejects a time zone that does not exist", () => {
+    expect(
+      event.validate({
+        title: "x",
+        start: { date: "2026-01-01", time: "10:00" },
+        timeZone: "Mars/Base",
+      }),
+    ).toEqual([{ field: "timeZone", code: "event.invalid_time_zone" }]);
+  });
+
+  it("measures a zone's offset at a wall-clock time", () => {
+    const wall = Date.UTC(2026, 6, 15, 10, 0);
+    expect(zoneOffsetMinutes("America/New_York", wall)).toBe(-240);
+    expect(zoneOffsetMinutes("America/Lima", wall)).toBe(-300);
+    expect(isTimeZone("Europe/Madrid")).toBe(true);
+    expect(isTimeZone("Nope/Nope")).toBe(false);
+  });
+
   it("writes all-day events with an exclusive DTEND", () => {
     expect(
       event.build({
+        uid: "u1",
         title: "Fiestas Patrias",
         start: { date: "2026-07-28" },
         end: { date: "2026-07-29" },
@@ -118,6 +157,30 @@ describe("event build", () => {
     expect(
       event.build({ title: "Año nuevo", start: { date: "2026-12-31" }, allDay: true }).payload,
     ).toContain("DTEND;VALUE=DATE:20270101\r\n");
+  });
+
+  it("derives the same UID for the same event and another for a different one", () => {
+    const uid = (title: string) =>
+      /UID:(.+)\r\n/.exec(
+        event.build({ title, start: { date: "2026-05-01" }, allDay: true }).payload,
+      )?.[1];
+    expect(uid("Feria")).toMatch(/^[0-9a-z]+@quiet-render$/);
+    expect(uid("Feria")).toBe(uid("Feria"));
+    expect(uid("Feria")).not.toBe(uid("Kermés"));
+  });
+
+  it.each([
+    [{ date: "2026-05-01", time: "10:00" }, undefined, ["start.date"]],
+    [{ date: "2026-05-01", time: "10:00" }, { date: "2026-05-02", time: "09:00" }, []],
+    [{ date: "2026-04-01", time: "10:00" }, { date: "2026-04-30", time: "23:00" }, ["end.date"]],
+  ])("warns when %j → %j ended before the day it is made", (start, end, fields) => {
+    const { warnings } = event.build({
+      title: "x",
+      start,
+      ...(end && { end }),
+      stamp: new Date(Date.UTC(2026, 4, 2, 15, 0)),
+    });
+    expect(warnings.filter((w) => w.code === "event.past").map((w) => w.field)).toEqual(fields);
   });
 
   it("includes UID and DTSTAMP when given", () => {
@@ -199,6 +262,7 @@ describe("event parse", () => {
       start: { date: "2026-07-28" },
       end: { date: "2026-07-29" },
       allDay: true,
+      uid: expect.stringMatching(/@quiet-render$/),
     });
   });
 

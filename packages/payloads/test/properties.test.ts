@@ -179,11 +179,13 @@ describe("build → parse round trips", () => {
       start: fc.record({ date: day, time }),
       description: blockText(),
       location: lineText(),
+      uid: fc.constant("u@example.com"),
     });
     const allDay = fc.record({
       title: lineText(),
       start: fc.record({ date: day }),
       allDay: fc.constant(true as const),
+      uid: fc.constant("u@example.com"),
     });
     roundTrips(event, fc.oneof(timed, allDay) as fc.Arbitrary<EventInput>);
   });

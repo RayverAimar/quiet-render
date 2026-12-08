@@ -22,6 +22,8 @@ export interface FrameLayout {
   readonly d: string;
   /** Where the caption goes, when the style has room for one. */
   readonly textBox?: Box;
+  /** The frame's outer edge, which the background follows so no corner shows outside it. */
+  readonly outline?: Contour;
 }
 
 interface FrameMetrics {
@@ -74,7 +76,8 @@ function card(box: Box, radius: number): Contour {
 
 function border(inner: Box, { stroke }: FrameMetrics, radius: number): FrameLayout {
   const outer = padded(inner, stroke, 0, 0);
-  return { viewBox: outer, d: contourPath([card(outer, radius), hole(inner)]) };
+  const outline = card(outer, radius);
+  return { viewBox: outer, d: contourPath([outline, hole(inner)]), outline };
 }
 
 function banner(inner: Box, metrics: FrameMetrics, top: boolean): FrameLayout {
@@ -86,7 +89,8 @@ function banner(inner: Box, metrics: FrameMetrics, top: boolean): FrameLayout {
     width: inner.width,
     height,
   };
-  return { viewBox: outer, d: contourPath([card(outer, radius), hole(inner)]), textBox };
+  const outline = card(outer, radius);
+  return { viewBox: outer, d: contourPath([outline, hole(inner)]), textBox, outline };
 }
 
 function ticket(inner: Box, metrics: FrameMetrics): FrameLayout {
@@ -94,12 +98,14 @@ function ticket(inner: Box, metrics: FrameMetrics): FrameLayout {
   const outer = padded(inner, stroke, 0, height);
   const junction = inner.y + inner.height + stroke;
   const notch = height * NOTCH;
-  const d = contourPath([
-    ticketCard(outer, radius, junction, notch),
-    hole(inner),
-    ...perforation(outer, junction, notch, stroke),
-  ]);
-  return { viewBox: outer, d, textBox: { x: inner.x, y: junction, width: inner.width, height } };
+  const outline = ticketCard(outer, radius, junction, notch);
+  const d = contourPath([outline, hole(inner), ...perforation(outer, junction, notch, stroke)]);
+  return {
+    viewBox: outer,
+    d,
+    textBox: { x: inner.x, y: junction, width: inner.width, height },
+    outline,
+  };
 }
 
 /** A rounded card with a semicircular bite on each side at `junction`. */

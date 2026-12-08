@@ -46,35 +46,82 @@ function classify(chars: readonly string[], index: number): InvisibleKind | null
   return null;
 }
 
-export function findInvisible(value: string): Map<InvisibleKind, number> {
+/** Each kind found, with its distinct code points in order of appearance. */
+export function findInvisible(value: string): Map<InvisibleKind, number[]> {
   const chars = Array.from(value);
-  const found = new Map<InvisibleKind, number>();
+  const found = new Map<InvisibleKind, number[]>();
   chars.forEach((_, index) => {
     const kind = classify(chars, index);
-    if (kind && !found.has(kind)) found.set(kind, chars[index]?.codePointAt(0) ?? 0);
+    if (!kind) return;
+    const cp = chars[index]?.codePointAt(0) ?? 0;
+    const seen = found.get(kind);
+    if (!seen) found.set(kind, [cp]);
+    else if (!seen.includes(cp)) seen.push(cp);
   });
   return found;
+}
+
+/** The value without the characters `checkText` flags; line breaks stay where they are allowed. */
+export function removeInvisible(value: string, multiline: boolean): string {
+  const chars = Array.from(value);
+  return chars
+    .filter((_, index) => {
+      const kind = classify(chars, index);
+      return kind === null || (kind === "newline" && multiline);
+    })
+    .join("");
 }
 
 function codePointLabel(cp: number): string {
   return `U+${cp.toString(16).toUpperCase().padStart(4, "0")}`;
 }
 
+/** A run of text, or one character `checkText` flags; `at` is its UTF-16 offset in the text. */
+export type TextPiece =
+  | { readonly at: number; readonly text: string }
+  | { readonly at: number; readonly codePoint: string };
+
+const LAYOUT_BREAKS = new Set([0x09, 0x0a, 0x0d]);
+
+/** The text with every flagged character split out, so each can be shown as a visible marker. */
+export function splitInvisible(value: string): TextPiece[] {
+  const chars = Array.from(value);
+  const pieces: TextPiece[] = [];
+  let runStart = 0;
+  let at = 0;
+  chars.forEach((char, index) => {
+    const cp = char.codePointAt(0) ?? 0;
+    const kind = classify(chars, index);
+    if (kind !== null && !(kind === "newline" && LAYOUT_BREAKS.has(cp))) {
+      if (at > runStart) pieces.push({ at: runStart, text: value.slice(runStart, at) });
+      pieces.push({ at, codePoint: codePointLabel(cp) });
+      runStart = at + char.length;
+    }
+    at += char.length;
+  });
+  if (at > runStart) pieces.push({ at: runStart, text: value.slice(runStart) });
+  return pieces;
+}
+
 export function checkText(field: string, value: string, multiline: boolean): Findings {
   const issues: Issue[] = [];
   const warnings: Warning[] = [];
-  for (const [kind, cp] of findInvisible(value)) {
-    const params = { codePoint: codePointLabel(cp) };
+  for (const [kind, codePoints] of findInvisible(value)) {
+    if (kind === "newline") {
+      if (multiline) continue;
+      if (codePoints.includes(0x09)) {
+        issues.push(issue(field, "text.control_character", { codePoint: codePointLabel(0x09) }));
+      }
+      if (codePoints.some((cp) => cp !== 0x09))
+        issues.push(issue(field, "text.newline_not_allowed"));
+      continue;
+    }
+    for (const cp of codePoints) pushInvisible(kind, { codePoint: codePointLabel(cp) });
+  }
+  return { issues, warnings };
+
+  function pushInvisible(kind: Exclude<InvisibleKind, "newline">, params: { codePoint: string }) {
     switch (kind) {
-      case "newline":
-        if (!multiline) {
-          issues.push(
-            cp === 0x09
-              ? issue(field, "text.control_character", params)
-              : issue(field, "text.newline_not_allowed"),
-          );
-        }
-        break;
       case "control":
         issues.push(issue(field, "text.control_character", params));
         break;
@@ -89,7 +136,6 @@ export function checkText(field: string, value: string, multiline: boolean): Fin
         break;
     }
   }
-  return { issues, warnings };
 }
 
 export function merge(target: Findings, source: Findings): void {

@@ -194,6 +194,30 @@ describe("fix parameters", () => {
     expect(verdict.fixes).toEqual([{ code: "shrink_logo", params: { maxRatio: 0.24 } }]);
   });
 
+  test("shrink_logo lands on the quiet size in one step when the renderer found it", () => {
+    const verdict = aggregate(
+      {
+        ...facts,
+        ecl: "H",
+        logo: { usage: 1.3, sizeRatio: 0.15, maxSizeRatio: 0.14, quietSizeRatio: 0.097 },
+      },
+      allPass,
+    );
+    expect(verdict.fixes).toEqual([{ code: "shrink_logo", params: { maxRatio: 0.09 } }]);
+  });
+
+  test("no shrink_logo when no logo size reads, only a higher level", () => {
+    const verdict = aggregate(
+      {
+        ...facts,
+        ecl: "L",
+        logo: { usage: 2, sizeRatio: 0.2, maxSizeRatio: 0, quietSizeRatio: 0 },
+      },
+      allPass,
+    );
+    expect(verdict.fixes).toEqual([{ code: "set_ecl_h", params: {} }]);
+  });
+
   test("a lighting failure asks for strong contrast before the borderline floor", () => {
     const verdict = aggregate(
       { ...facts, ecl: "H", foreground: [parseHex("#777")] },

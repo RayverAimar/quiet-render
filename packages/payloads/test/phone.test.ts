@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePhoneNumber, phone, sms, smsSegments, whatsapp } from "../src";
+import { COUNTRY_PLANS, normalizePhoneNumber, phone, sms, smsSegments, whatsapp } from "../src";
 
 describe("normalizePhoneNumber", () => {
   it.each([
@@ -13,6 +13,11 @@ describe("normalizePhoneNumber", () => {
     ["55 1234 5678", "MX", "+525512345678"],
     ["(212) 555-0100", "US", "+12125550100"],
     ["+34 600 000 000", "PE", "+34600000000"],
+    ["(01) 234-5678", "PE", "+5112345678"],
+    ["987\u2013654\u2013321", "PE", "+51987654321"],
+    ["+51 (0) 987 654 321", undefined, "+51987654321"],
+    ["51 0987654321", "PE", "+51987654321"],
+    ["051 987654321", "PE", "+51987654321"],
   ])("%s (%s) → %s", (raw, country, e164) => {
     const result = normalizePhoneNumber(raw, country);
     expect(result).toMatchObject({ ok: true, e164 });
@@ -160,4 +165,35 @@ describe("sms", () => {
   ])("parses %j", (payload, input) => {
     expect(sms.parse(payload)).toEqual(input);
   });
+});
+
+describe("WhatsApp numbers", () => {
+  it("warns that a landline may not have WhatsApp", () => {
+    const { warnings } = whatsapp.build({ phone: "01 234 5678", defaultCountry: "PE" });
+    expect(warnings).toContainEqual(
+      expect.objectContaining({ field: "phone", code: "phone.not_mobile", severity: "warn" }),
+    );
+  });
+
+  it.each([
+    ["987 654 321", "PE"],
+    ["55 1234 5678", "MX"],
+  ])("accepts the mobile %s (%s) quietly", (number, country) => {
+    const { warnings } = whatsapp.build({ phone: number, defaultCountry: country });
+    expect(warnings.map((w) => w.code)).not.toContain("phone.not_mobile");
+  });
+
+  it("drops the leading 0 of a number typed after the country code", () => {
+    expect(whatsapp.build({ phone: "+51 0987654321" }).payload).toBe("https://wa.me/51987654321");
+  });
+});
+
+describe("COUNTRY_PLANS", () => {
+  it.each(Object.entries(COUNTRY_PLANS))(
+    "the %s example is a valid number there",
+    (country, plan) => {
+      const result = normalizePhoneNumber(plan.example, country);
+      expect(result.ok && result.warnings.filter((w) => w.severity !== "info")).toEqual([]);
+    },
+  );
 });

@@ -1,7 +1,9 @@
 import { defineCodec } from "../core/codec";
+import { warning } from "../core/codes";
 import { parseQuery } from "../core/percent";
-import { resolveNumber } from "../core/phone";
+import { isMobileNumber, resolveNumber } from "../core/phone";
 import { checkText, merge } from "../core/text";
+import { bodyFindings } from "../safety/actions";
 
 export interface WhatsappInput {
   phone: string;
@@ -18,7 +20,11 @@ export const whatsapp = defineCodec<"whatsapp", WhatsappInput>(
     const text = input.text ?? "";
     const resolved = resolveNumber(input.phone, input.defaultCountry, "phone", true);
     const findings = { issues: [...resolved.issues], warnings: [...resolved.warnings] };
+    if (resolved.issues.length === 0 && isMobileNumber(resolved.number) === false) {
+      findings.warnings.push(warning("phone", "phone.not_mobile"));
+    }
     merge(findings, checkText("text", text, true));
+    merge(findings, bodyFindings("text", text));
     const digits = resolved.number.replace(/^\+/, "");
     const query = text === "" ? "" : `?text=${encodeURIComponent(text)}`;
     return { payload: `https://wa.me/${digits}${query}`, ...findings };

@@ -21,9 +21,29 @@ const FIELD = "url";
 const DANGEROUS_SCHEMES = new Set(["javascript", "data", "file", "vbscript", "intent"]);
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const HOST_AND_PORT = /^[^:/?#\s]+:\d{1,5}(?:[/?#]|$)/;
+// The path may hold spaces, as people paste them; the URL parser percent-encodes them.
 const BARE_HOST =
-  /^(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+\p{L}{2,63}\.?(?::\d{1,5})?(?:[/?#]\S*)?$/u;
-const BARE_IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?(?:[/?#]\S*)?$/;
+  /^(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+\p{L}{2,63}\.?(?::\d{1,5})?(?:[/?#].*)?$/su;
+const BARE_IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?(?:[/?#].*)?$/s;
+const BARE_LOCALHOST = /^localhost(?::\d{1,5})?(?:[/?#].*)?$/is;
+const PRIVATE_IPV4 = [
+  /^10\./,
+  /^127\./,
+  /^192\.168\./,
+  /^169\.254\./,
+  /^172\.(?:1[6-9]|2\d|3[01])\./,
+  /^0\.0\.0\.0$/,
+];
+const PRIVATE_IPV6 = /^\[(?:::1?|f[cd][0-9a-f]*:.*|fe[89ab][0-9a-f]*:.*)\]$/i;
+const LOCAL_SUFFIXES = [".local", ".lan", ".internal", ".home.arpa", ".localhost"];
+// Browsers read `\` before the path as `/`, other URL parsers as part of the user name, so
+// `https://paypal.com\@evil.com` opens a different site depending on the phone.
+const BACKSLASH_AUTHORITY = /^[a-z][a-z0-9+.-]*:[/\\]*[^/?#]*\\/i;
+const RAW_SAFE = /^[\x21-\x5b\x5d-\x7e]*$/;
+const AUTHORITY = /^([a-z][a-z0-9+.-]*:)(\/\/(?:[^/?#@]*@)?)?([^/?#]*)/i;
+// Phones turn these into tappable links inside contacts, events, messages and plain text.
+const URL_IN_TEXT = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/giu;
+const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"»]+$/u;
 
 const SCRIPTS = [
   "Latin",
@@ -158,12 +178,24 @@ function brandFinding(brand: Brand, host: string, labels: readonly string[]): Wa
   return lookalike ? warning(FIELD, "url.brand_lookalike", { brand: brand.name }) : null;
 }
 
+/** Routers, printers and dev servers: reachable only from inside one network. */
+function isLocalHost(host: string): boolean {
+  if (PRIVATE_IPV4.some((range) => range.test(host)) || PRIVATE_IPV6.test(host)) return true;
+  return host === "localhost" || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix));
+}
+
+/** `https://intranet`: a web host without a dot only resolves inside a local network. */
+function isSingleLabel(host: string): boolean {
+  return !host.startsWith("[") && !host.replace(/\.$/, "").includes(".");
+}
+
 function analyzeHostUncached(hostname: string): Warning[] {
   const findings: Warning[] = [];
-  if (hostname.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
+  const host = hostname.replace(/\.$/, "").toLowerCase();
+  if (isLocalHost(host)) return [warning(FIELD, "url.local_host", { host })];
+  if (host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
     return [warning(FIELD, "url.ip_host")];
   }
-  const host = hostname.replace(/\.$/, "").toLowerCase();
   const asciiLabels = host.split(".");
   const labels = asciiLabels.map(toUnicodeLabel);
 
@@ -220,8 +252,10 @@ export function analyzeUrl(raw: string): UrlAnalysis {
     findings.push(warning(FIELD, "url.invisible_characters"));
   }
 
+  if (BACKSLASH_AUTHORITY.test(value)) findings.push(warning(FIELD, "url.backslash"));
+
   if (!hasScheme(value)) {
-    if (!BARE_HOST.test(value) && !BARE_IPV4.test(value)) {
+    if (!BARE_HOST.test(value) && !BARE_IPV4.test(value) && !BARE_LOCALHOST.test(value)) {
       return { normalized: null, findings: [...findings, warning(FIELD, "url.unparseable")] };
     }
     value = `https://${value}`;
@@ -247,6 +281,25 @@ export function analyzeUrl(raw: string): UrlAnalysis {
   if (value.length > LONG_URL_LENGTH) {
     findings.push(warning(FIELD, "url.long", { length: value.length }));
   }
-  if (url.hostname) findings.push(...analyzeHost(url.hostname));
+  const web = scheme === "http" || scheme === "https";
+  if (web && isSingleLabel(url.hostname)) {
+    findings.push(warning(FIELD, "url.local_host", { host: url.hostname.toLowerCase() }));
+  } else if (url.hostname) findings.push(...analyzeHost(url.hostname));
   return { normalized: value, findings };
+}
+
+/** The link as every scanner reads it alike: scheme and host lowercased; spaces, non-ASCII and
+ * backslashes percent-encoded or resolved. */
+export function encodeUrl(normalized: string): string {
+  const value = RAW_SAFE.test(normalized) ? normalized : new URL(normalized).href;
+  return value.replace(AUTHORITY, (_, scheme: string, slashes: string | undefined, host: string) =>
+    slashes === undefined
+      ? `${scheme.toLowerCase()}${host}`
+      : `${scheme.toLowerCase()}${slashes}${host.toLowerCase()}`,
+  );
+}
+
+/** The web links in a text that phones would make tappable. */
+export function linksIn(text: string): string[] {
+  return [...text.matchAll(URL_IN_TEXT)].map(([match]) => match.replace(TRAILING_PUNCTUATION, ""));
 }

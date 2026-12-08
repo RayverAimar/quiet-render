@@ -8,6 +8,7 @@ import {
   unescapeText,
 } from "../core/content-lines";
 import { checkText, type Findings, merge } from "../core/text";
+import { isTimeZone, wallToUtc } from "../core/zone";
 
 export interface EventMoment {
   /** YYYY-MM-DD */
@@ -26,11 +27,16 @@ export interface EventInput {
   description?: string;
   /** When set, times are local at this offset and written as UTC; otherwise they float. */
   utcOffsetMinutes?: number;
+  /** An IANA zone the times are local to, written as UTC; wins over `utcOffsetMinutes`. */
+  timeZone?: string;
+  /** Defaults to one derived from the event, so the same event keeps the same UID. */
   uid?: string;
+  /** When the code is made; an event that ended before this day gets a warning. */
   stamp?: Date;
 }
 
 const DAY_MS = 86_400_000;
+const dayOf = (ms: number) => Math.floor(ms / DAY_MS);
 
 function parseDate(value: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -77,6 +83,26 @@ function moment(field: string, value: EventMoment, allDay: boolean, findings: Fi
   return date === null || time === null ? null : date + time;
 }
 
+// cyrb53: a stable 53-bit string hash, plenty to tell one person's events apart.
+function hash(value: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+function defaultUid(input: EventInput): string {
+  const { title, start, end, location = "" } = input;
+  const key = [title.trim(), start.date, start.time, end?.date, end?.time, location.trim()];
+  return `${hash(key.join("\u0000"))}@quiet-render`;
+}
+
 function compile(input: EventInput) {
   const allDay = input.allDay === true;
   const findings = checkText("title", input.title, false);
@@ -88,20 +114,32 @@ function compile(input: EventInput) {
   if (offset !== undefined && !(Number.isInteger(offset) && offset >= -720 && offset <= 840)) {
     findings.issues.push(issue("utcOffsetMinutes", "out_of_range", { min: -720, max: 840 }));
   }
+  const zone = input.timeZone;
+  if (zone !== undefined && !isTimeZone(zone)) {
+    findings.issues.push(issue("timeZone", "event.invalid_time_zone"));
+  }
   const start = moment("start", input.start, allDay, findings);
   const end = input.end ? moment("end", input.end, allDay, findings) : null;
   if (start !== null && end !== null && end < start) {
     findings.issues.push(issue("end.date", "event.end_before_start"));
   }
   if (!allDay && !input.end) findings.warnings.push(warning("end", "event.no_end"));
-  if (!allDay && offset === undefined) {
+  const last = end ?? start;
+  // By day: the stamp is UTC, the event's times are wall-clock.
+  if (input.stamp && last !== null && dayOf(last) < dayOf(input.stamp.getTime())) {
+    findings.warnings.push(warning(end === null ? "start.date" : "end.date", "event.past"));
+  }
+  const zoned = zone !== undefined && isTimeZone(zone);
+  if (!allDay && offset === undefined && !zoned) {
     findings.warnings.push(warning("utcOffsetMinutes", "event.floating_time"));
   }
 
-  const stamp = (ms: number) =>
-    offset === undefined ? formatDateTime(ms) : `${formatDateTime(ms - offset * 60_000)}Z`;
+  const stamp = (ms: number) => {
+    if (zoned) return `${formatDateTime(wallToUtc(zone, ms))}Z`;
+    return offset === undefined ? formatDateTime(ms) : `${formatDateTime(ms - offset * 60_000)}Z`;
+  };
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Quiet Render//EN", "BEGIN:VEVENT"];
-  if (input.uid?.trim()) lines.push(`UID:${escapeText(input.uid.trim())}`);
+  lines.push(`UID:${escapeText(input.uid?.trim() || defaultUid(input))}`);
   if (input.stamp) lines.push(`DTSTAMP:${formatDateTime(input.stamp.getTime())}Z`);
   lines.push(`SUMMARY:${escapeText(input.title.trim())}`);
   if (allDay && start !== null) {

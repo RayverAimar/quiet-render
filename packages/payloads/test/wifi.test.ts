@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type WifiInput, wifi } from "../src";
+import { type WifiInput, wifi, wifiPasswordSpan } from "../src";
 
 const warningCodes = (input: WifiInput) => wifi.build(input).warnings.map((w) => w.code);
 
@@ -32,10 +32,28 @@ describe("wifi build", () => {
     expect(wifi.build({ ssid: "CAFE1234", security: "nopass" }).payload).toBe(
       "WIFI:T:nopass;S:CAFE1234;;",
     );
-    expect(warningCodes({ ssid: "CAFE1234", security: "nopass" })).toContain("wifi.ssid_hex_like");
     const quoted = wifi.build({ ssid: "CAFE1234", security: "nopass", quoteHexSsid: true });
     expect(quoted.payload).toBe('WIFI:T:nopass;S:"CAFE1234";;');
-    expect(quoted.warnings.map((w) => w.code)).not.toContain("wifi.ssid_hex_like");
+  });
+
+  it("does not call a short word hexadecimal", () => {
+    const codes = (ssid: string) => warningCodes({ ssid, security: "nopass" });
+    expect(codes("Cafe")).toEqual(["wifi.open_network"]);
+    expect(codes("CAFE1234")).toEqual(["wifi.open_network"]);
+  });
+
+  it("does not call a WPA password hexadecimal unless it is a 64-digit key", () => {
+    const codes = (password: string) =>
+      warningCodes({ ssid: "Casa", security: "WPA2", password }).filter((c) => c.includes("hex"));
+    expect(codes("deadbeef")).toEqual([]);
+    expect(codes("a".repeat(64))).toEqual(["wifi.password_hex_key"]);
+  });
+
+  it("says how many hex digits a raw key has", () => {
+    const { warnings } = wifi.build({ ssid: "x y", security: "WEP", password: "0123456789" });
+    expect(warnings).toContainEqual(
+      expect.objectContaining({ code: "wifi.password_hex_key", params: { digits: 10 } }),
+    );
   });
 
   it("accepts a 64-digit hex WPA key and a hex WEP key as raw keys", () => {
@@ -66,7 +84,7 @@ describe("wifi validate", () => {
     [{ ssid: "", security: "nopass" }, [{ field: "ssid", code: "required" }]],
     [
       { ssid: "ñ".repeat(17), security: "nopass" },
-      [{ field: "ssid", code: "too_long", params: { max: 32, unit: "bytes" } }],
+      [{ field: "ssid", code: "too_long", params: { max: 32 } }],
     ],
     [{ ssid: "Casa", security: "WPA" }, [{ field: "password", code: "required" }]],
     [
@@ -130,5 +148,23 @@ describe("wifi parse", () => {
     "https://ejemplo.pe",
   ])("rejects %s", (payload) => {
     expect(wifi.parse(payload)).toBeNull();
+  });
+});
+
+describe("wifiPasswordSpan", () => {
+  it.each([
+    ["WIFI:T:WPA;S:Casa;P:secreto123;;", "secreto123"],
+    [String.raw`WIFI:S:Ca\;sa;p:se\;creto;T:WPA;;`, String.raw`se\;creto`],
+    ["wifi:P:primera;S:x;P:segunda;;", "primera"],
+  ])("finds the password in %s", (payload, raw) => {
+    const span = wifiPasswordSpan(payload);
+    if (!span) throw new Error("no span");
+    expect(payload.slice(span.at, span.at + span.length)).toBe(raw);
+  });
+
+  it("has none for an open network or other content", () => {
+    expect(wifiPasswordSpan("WIFI:T:nopass;S:Cafe;;")).toBeUndefined();
+    expect(wifiPasswordSpan("WIFI:T:WPA;S:Casa;P:;;")).toBeUndefined();
+    expect(wifiPasswordSpan("Hola;P:secreto")).toBeUndefined();
   });
 });

@@ -104,3 +104,33 @@ export function maxLogoRatio(
   }
   return lo / STEPS;
 }
+
+/** The worst block's damaged codewords over its allowance: 1 is exactly at budget. */
+export function logoUsage(qr: QrCode, logo: LogoGeometry): number {
+  return logoBudget(qr, logo).blocks.reduce((worst, block) => {
+    // A block with no allowance is over budget as soon as one codeword is covered.
+    const share = block.allowed === 0 ? block.damaged * 2 : block.damaged / block.allowed;
+    return Math.max(worst, share);
+  }, 0);
+}
+
+/**
+ * The largest size ratio up to `logo.sizeRatio`, in steps of 0.001, whose budget is `ok` and whose
+ * usage stays below `threshold`; 0 when not even `MIN_LOGO_RATIO` does.
+ */
+export function quietLogoRatio(qr: QrCode, logo: LogoGeometry, threshold: number): number {
+  const quiet = (step: number) => {
+    const geometry = { ...logo, sizeRatio: step / STEPS };
+    return logoBudget(qr, geometry).ok && logoUsage(qr, geometry) < threshold;
+  };
+  let lo = Math.round(MIN_LOGO_RATIO * STEPS);
+  let hi = Math.round(Math.min(logo.sizeRatio, MAX_LOGO_RATIO) * STEPS);
+  if (hi < lo || !quiet(lo)) return 0;
+  if (quiet(hi)) return hi / STEPS;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (quiet(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo / STEPS;
+}

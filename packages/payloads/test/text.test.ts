@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checkText, ISSUE_CODES, text, WARNING_CODES, WARNING_SEVERITY } from "../src";
+import {
+  checkText,
+  ISSUE_CODES,
+  removeInvisible,
+  text,
+  WARNING_CODES,
+  WARNING_SEVERITY,
+} from "../src";
 
 describe("checkText", () => {
   it.each([
@@ -23,9 +30,11 @@ describe("checkText", () => {
     ["a\u0000b", "text.control_character", "U+0000"],
     ["a\u0085b", "text.control_character", "U+0085"],
   ])("rejects %j", (value, code, codePoint) => {
-    expect(checkText("f", value, true).issues).toEqual([
-      { field: "f", code, params: { codePoint } },
-    ]);
+    expect(checkText("f", value, true).issues[0]).toEqual({
+      field: "f",
+      code,
+      params: { codePoint },
+    });
   });
 
   it.each([
@@ -65,11 +74,11 @@ describe("text", () => {
     expect(text.validate({ text: "  " })).toEqual([{ field: "text", code: "required" }]);
   });
 
-  it.each(["https://ejemplo.pe", "WIFI:S:x;;", "tel:123", "www.ejemplo.pe"])(
+  it.each(["https://ejemplo.pe", "WIFI:T:WPA;S:x;P:12345678;;", "tel:123", "www.ejemplo.pe"])(
     "warns that %j will not be shown as text",
     (value) => {
       expect(text.build({ text: value }).warnings).toEqual([
-        { field: "text", code: "text.interpreted_as_other_type", severity: "info" },
+        { field: "text", code: "text.interpreted_as_other_type", severity: "warn" },
       ]);
     },
   );
@@ -84,5 +93,17 @@ describe("code catalog", () => {
     expect(
       WARNING_CODES.every((c) => ["info", "warn", "danger"].includes(WARNING_SEVERITY[c])),
     ).toBe(true);
+  });
+});
+
+describe("removeInvisible", () => {
+  it("drops what checkText flags and keeps emoji joiners and allowed line breaks", () => {
+    expect(removeInvisible("pago\u202e.exe\u200b", false)).toBe("pago.exe");
+    expect(removeInvisible("👨‍👩‍👧 a\nb", true)).toBe("👨‍👩‍👧 a\nb");
+    expect(removeInvisible("a\nb", false)).toBe("ab");
+    for (const value of ["x\u200ey", "\u0007bell", "a\u2066b\u2069"]) {
+      const clean = removeInvisible(value, false);
+      expect(checkText("f", clean, false)).toEqual({ issues: [], warnings: [] });
+    }
   });
 });

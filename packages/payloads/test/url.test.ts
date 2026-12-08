@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { analyzeUrl, registrableDomain, url, type WarningCode } from "../src";
+import {
+  analyzeUrl,
+  type Campaign,
+  LONG_URL_LENGTH,
+  NO_CAMPAIGN,
+  registrableDomain,
+  url,
+  type WarningCode,
+} from "../src";
 
 const codes = (raw: string): WarningCode[] => analyzeUrl(raw).findings.map((f) => f.code);
 
@@ -21,6 +29,13 @@ describe("analyzeUrl normalization", () => {
     });
   });
 
+  it("reads a bare domain whose path has spaces and accepts localhost with a port", () => {
+    expect(analyzeUrl("ejemplo.pe/mi carta").normalized).toBe("https://ejemplo.pe/mi carta");
+    expect(url.build({ url: "ejemplo.pe/mi carta" }).payload).toBe("https://ejemplo.pe/mi%20carta");
+    expect(analyzeUrl("localhost:3000/app").normalized).toBe("https://localhost:3000/app");
+    expect(codes("localhost:3000")).toContain("url.local_host");
+  });
+
   it.each(["", "hola mundo", "no es una url", "ejemplo"])("cannot parse %j", (raw) => {
     expect(analyzeUrl(raw).normalized).toBeNull();
     expect(codes(raw)).toContain("url.unparseable");
@@ -38,9 +53,16 @@ describe("analyzeUrl rules", () => {
     ["http://ejemplo.pe", "url.insecure_http"],
     ["https://www.viabcp.com@evil.example", "url.credentials"],
     ["https://user:pass@ejemplo.pe", "url.credentials"],
-    ["https://192.168.0.10/login", "url.ip_host"],
-    ["http://0x7f.1/", "url.ip_host"],
-    ["https://[::1]/", "url.ip_host"],
+    ["https://8.8.8.8/login", "url.ip_host"],
+    ["https://[2001:db8::1]/", "url.ip_host"],
+    ["https://192.168.0.10/login", "url.local_host"],
+    ["http://0x7f.1/", "url.local_host"],
+    ["https://[::1]/", "url.local_host"],
+    ["http://10.0.0.1", "url.local_host"],
+    ["http://172.20.1.1/admin", "url.local_host"],
+    ["https://[fd12:3456::1]/", "url.local_host"],
+    ["https://impresora.local/", "url.local_host"],
+    ["https://example", "url.local_host"],
     ["https://ejemplo.pe:8443/", "url.non_standard_port"],
     ["https://xn--espaa-rta.com", "url.idn_host"],
     ["https://bit.ly/3abc", "url.shortener"],
@@ -57,6 +79,23 @@ describe("analyzeUrl rules", () => {
   it("assigns the catalog severity", () => {
     const finding = analyzeUrl("http://ejemplo.pe").findings[0];
     expect(finding).toEqual({ field: "url", code: "url.insecure_http", severity: "warn" });
+  });
+
+  it("a router login on a LAN address is a caution, not a public IP finding", () => {
+    const findings = analyzeUrl("http://192.168.0.1/login").findings;
+    expect(findings.map((f) => f.code)).toEqual(["url.insecure_http", "url.local_host"]);
+    expect(findings[1]).toMatchObject({ severity: "warn", params: { host: "192.168.0.1" } });
+  });
+
+  it("a known shortener is a caution", () => {
+    expect(analyzeUrl("https://bit.ly/abc").findings).toEqual([
+      { field: "url", code: "url.shortener", severity: "warn" },
+    ]);
+  });
+
+  it("only web links without a dot count as local", () => {
+    expect(codes("otpauth://totp/Casa?secret=ABC")).not.toContain("url.local_host");
+    expect(codes("172.32.0.1")).toContain("url.ip_host");
   });
 
   it("does not analyze hosts of dangerous schemes", () => {
@@ -223,5 +262,52 @@ describe("url codec", () => {
     expect(url.parse(" https://ejemplo.pe/a ")).toEqual({ url: "https://ejemplo.pe/a" });
     expect(url.parse("ejemplo.pe")).toBeNull();
     expect(url.parse("mailto:a@b.pe")).toBeNull();
+  });
+});
+
+describe("url codec campaign", () => {
+  const FULL = { source: "flyer", medium: "qr", campaign: "verano 26", term: "", content: "" };
+  const tagged = (link: string, campaign: Campaign) => url.build({ url: link, campaign }).payload;
+
+  it("adds the filled parameters, values encoded", () => {
+    expect(tagged("https://example.com/menu", FULL)).toBe(
+      "https://example.com/menu?utm_source=flyer&utm_medium=qr&utm_campaign=verano%2026",
+    );
+    expect(tagged("example.com", { ...FULL, term: "cafe", content: "a" })).toBe(
+      "https://example.com?utm_source=flyer&utm_medium=qr&utm_campaign=verano%2026&utm_term=cafe&utm_content=a",
+    );
+  });
+
+  it("keeps existing parameters and the fragment in place", () => {
+    expect(tagged("https://example.com/a?mesa=3#top", { ...NO_CAMPAIGN, source: "qr" })).toBe(
+      "https://example.com/a?mesa=3&utm_source=qr#top",
+    );
+  });
+
+  it("does not add a utm parameter the link already has, whatever its case", () => {
+    expect(tagged("https://example.com/?UTM_Source=mail", FULL)).toBe(
+      "https://example.com/?UTM_Source=mail&utm_medium=qr&utm_campaign=verano%2026",
+    );
+    expect(tagged("https://example.com/?utm_source=a&utm_medium=b&utm_campaign=c", FULL)).toBe(
+      "https://example.com/?utm_source=a&utm_medium=b&utm_campaign=c",
+    );
+  });
+
+  it("changes as little as possible when nothing is filled or the link is not a web page", () => {
+    expect(tagged("https://example.com/", NO_CAMPAIGN)).toBe("https://example.com/");
+    expect(tagged("https://example.com/?", { ...NO_CAMPAIGN, source: "x" })).toBe(
+      "https://example.com/?utm_source=x",
+    );
+    expect(tagged("ftp://example.com/a", FULL)).toBe("ftp://example.com/a");
+  });
+
+  it("judges the link it encodes, parameters included", () => {
+    const link = `https://example.com/${"a".repeat(LONG_URL_LENGTH - 40)}`;
+    expect(url.build({ url: link }).warnings.map((w) => w.code)).not.toContain("url.long");
+    const { warnings } = url.build({ url: link, campaign: FULL });
+    expect(warnings).toContainEqual(expect.objectContaining({ code: "url.long" }));
+    expect(url.build({ url: "example.com", campaign: FULL }).warnings.map((w) => w.code)).toEqual([
+      "url.scheme_added",
+    ]);
   });
 });

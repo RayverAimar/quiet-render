@@ -60,5 +60,8 @@ export function assertFacts(facts: DesignFacts): void {
     if (facts.logo.maxSizeRatio !== undefined) {
       assertNonNegative("logo.maxSizeRatio", facts.logo.maxSizeRatio);
     }
+    if (facts.logo.quietSizeRatio !== undefined) {
+      assertNonNegative("logo.quietSizeRatio", facts.logo.quietSizeRatio);
+    }
   }
 }

@@ -42,6 +42,8 @@ minimal-eyes, ticket) are ready-made designs.
 | `logo`       | `null` or `{ assetId, sizeRatio ≤ 0.4, padding, shape: square/rounded/circle, clearModules }`                   |
 | `frame`      | `style`: none, border, rounded-border, banner-bottom, banner-top, ticket; `text` (≤ 32), `font`, colours        |
 
+Without a logo, `encodeForDesign` lets auto drop to L when the content only fits there.
+
 A new schema version adds a step to `MIGRATIONS` in `src/design/migrate.ts` (`migrations[n - 1]`
 turns version n into n + 1).
 
@@ -87,6 +89,10 @@ A logo covers every module whose cell overlaps its padded shape.
   the final word.
 - `maxLogoRatio(qr, logo, safety)`: the largest `sizeRatio` (0.001 steps) that fits, within
   `MIN_LOGO_RATIO`–`MAX_LOGO_RATIO`; 0 when not even `MIN_LOGO_RATIO` fits.
+- `logoUsage(qr, logo)`: the worst block's damaged codewords over its allowance (1 is exactly at
+  budget; a block allowed none counts double per covered codeword).
+- `quietLogoRatio(qr, logo, threshold)`: the largest `sizeRatio` (0.001 steps) up to
+  `logo.sizeRatio` whose budget is ok and whose usage stays below `threshold`; 0 when none does.
 - `makeRoomForLogo({ content, ratio, design, safety? })`: the smallest version, strongest level
   first, whose budget allows the ratio; returns `{ encodeOptions, qr, budget }` or `undefined`.
   `ratio` must lie within `MIN_LOGO_RATIO`–`MAX_LOGO_RATIO` and `safety` within 0–1.

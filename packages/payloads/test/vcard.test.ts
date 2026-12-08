@@ -82,7 +82,13 @@ describe("vcard build", () => {
     ],
     [
       { firstName: "Ana", emails: [{ address: "ana@" }] },
-      [{ field: "emails.0.address", code: "email.invalid_address" }],
+      [
+        {
+          field: "emails.0.address",
+          code: "email.invalid_address",
+          params: { address: expect.any(String) },
+        },
+      ],
     ],
     [
       { firstName: "Ana", urls: ["javascript:alert(1)"] },

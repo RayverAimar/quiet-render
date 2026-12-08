@@ -13,6 +13,8 @@ export interface LogoFacts {
   readonly sizeRatio: number;
   /** Largest size ratio that fits the budget, when the renderer computed it. */
   readonly maxSizeRatio?: number;
+  /** Largest size ratio whose usage stays under the warning, when the renderer computed it. */
+  readonly quietSizeRatio?: number;
 }
 
 /** What the design looks like, in plain numbers; no render types. */
@@ -60,8 +62,10 @@ interface Paint {
   readonly color: Rgb;
 }
 
+export type ColorFacts = Pick<DesignFacts, "foreground" | "eyes" | "background">;
+
 /** Worst contrast over every paint against the background, and whether any paint is lighter. */
-export function worstContrast(facts: DesignFacts): Omit<StaticMetrics, "moduleMm"> {
+export function worstContrast(facts: ColorFacts): Omit<StaticMetrics, "moduleMm"> {
   const background = facts.background ?? WHITE;
   const backgroundLuminance = relativeLuminance(background);
   const paints: Paint[] = [

@@ -3,6 +3,7 @@ import { warning } from "../core/codes";
 import { decodePercent, parseQuery } from "../core/percent";
 import { resolveNumber } from "../core/phone";
 import { checkText, merge } from "../core/text";
+import { bodyFindings } from "../safety/actions";
 
 export interface SmsInput {
   number: string;
@@ -36,6 +37,7 @@ export const sms = defineCodec<"sms", SmsInput>(
     const resolved = resolveNumber(input.number, input.defaultCountry, "number", false);
     const findings = { issues: [...resolved.issues], warnings: [...resolved.warnings] };
     merge(findings, checkText("message", message, true));
+    merge(findings, bodyFindings("message", message));
     const segments = smsSegments(message);
     if (segments > 1) findings.warnings.push(warning("message", "sms.multipart", { segments }));
     // SMSTO:number:message is the ZXing form that both iOS and Android prefill; the RFC 5724

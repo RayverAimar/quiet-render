@@ -23,10 +23,19 @@ Other exports:
 - `detectPaymentPayload(payload)`: `{ isPayment, confidence, reason }`.
 - `analyzeUrl(raw)`: `{ normalized, findings }`.
 - `checkText(field, value, multiline)`: control, bidi and invisible character checks for any text
-  field (frame captions, file names).
-- `normalizePhoneNumber(raw, defaultCountry?)`, `COUNTRY_PLANS`, `smsSegments`, `crc16CcittFalse`,
-  `parseEmvTlv`, `registrableDomain`.
-- `ISSUE_CODES`, `WARNING_CODES`, `WARNING_SEVERITY` for the translation catalog.
+  field (frame captions, file names). `splitInvisible(text)` splits every character it flags out of
+  the text as `{ at, codePoint }`, so a reader can draw a marker in its place (tab and line breaks
+  stay text); `removeInvisible(value, multiline)` drops them.
+- `actionFindings(field, text)`: what a phone does with the whole text instead of showing it
+  (dials a service code, joins an open network, opens a script or `scheme://` address).
+  `QUIET_URL_CODES` are the URL findings that only describe how a link was written.
+- `wifiPasswordSpan(payload)`: where the password sits in a `WIFI:` payload, to mask it.
+- `normalizePhoneNumber(raw, defaultCountry?)`, `COUNTRY_PLANS` (with an `example` number per
+  country), `smsSegments`, `crc16CcittFalse`, `parseEmvTlv`, `registrableDomain`.
+- `ISSUE_CODES`, `WARNING_CODES`, `WARNING_SEVERITY` for the translation catalog. `CAUTION_ORDER`
+  and `cautionRank(code)` rank the `warn` codes, the one most worth a look first.
+  `HIDDEN_CHARACTER_KINDS` (`hiddenKindOf(code)`) and `HIDDEN_CHARACTER_CODES` name the codes that
+  report hidden characters.
 
 An `Issue` is `{ field, code, params? }`; a `Warning` adds `severity` (`info`, `warn`, `danger`).
 Fields are input paths (`ssid`, `phones.0.number`, `start.time`); `payload` means the whole result.
@@ -36,18 +45,18 @@ Every `build` refuses a payload that `detectPaymentPayload` flags (`payment_payl
 
 ## Formats
 
-| Type     | Payload                                               | Notes                                                                                                                                                                                                                                        |
-| -------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| url      | the URL                                               | Trimmed; `https://` added to a bare domain. Spaces or non-ASCII are percent-encoded and IDN hosts written as `xn--` (WHATWG serialization). `javascript:`, `data:`, `file:`, `vbscript:`, `intent:` are refused; other non-web schemes warn. |
-| text     | the text                                              | Unchanged. Warns when a scanner would act on it (starts with `https://`, `WIFI:`, `tel:`…).                                                                                                                                                  |
-| wifi     | `WIFI:T:WPA;S:<ssid>;P:<password>;H:true;;`           | ZXing format. `\ ; , : "` escaped with `\`.                                                                                                                                                                                                  |
-| whatsapp | `https://wa.me/<digits>?text=<utf-8 percent-encoded>` | Needs a full international number.                                                                                                                                                                                                           |
-| phone    | `tel:+51987654321`                                    | E.164 when the country is known, otherwise local digits with a warning. Only digits, `+` and separators; `*` and `#` (USSD codes) are refused.                                                                                               |
-| sms      | `SMSTO:<number>:<message>`                            | See below.                                                                                                                                                                                                                                   |
-| email    | `mailto:<to>?cc=…&bcc=…&subject=…&body=…`             | RFC 6068: UTF-8 percent-encoding, space as `%20`, body line breaks as `%0D%0A`.                                                                                                                                                              |
-| vcard    | vCard 3.0                                             | `N`, `FN`, `ORG`, `TITLE`, `TEL;TYPE=`, `EMAIL;TYPE=INTERNET`, `URL`, `ADR`, `NOTE`.                                                                                                                                                         |
-| geo      | `geo:<lat>,<lon>[,<alt>][;u=<m>]`                     | RFC 5870, WGS 84, up to 7 decimals (about 1 cm), no exponents.                                                                                                                                                                               |
-| event    | `BEGIN:VCALENDAR` … `VEVENT`                          | RFC 5545.                                                                                                                                                                                                                                    |
+| Type     | Payload                                               | Notes                                                                                                                                                                                                                                                                                                                                 |
+| -------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| url      | the URL                                               | Trimmed; `https://` added to a bare domain. Spaces or non-ASCII are percent-encoded and IDN hosts written as `xn--` (WHATWG serialization). `javascript:`, `data:`, `file:`, `vbscript:`, `intent:` are refused; other non-web schemes warn. `campaign` adds `utm_*` parameters (one the link has is kept) before the link is judged. |
+| text     | the text                                              | Unchanged. Warns when a scanner would act on it (starts with `https://`, `WIFI:`, `tel:`…).                                                                                                                                                                                                                                           |
+| wifi     | `WIFI:T:WPA;S:<ssid>;P:<password>;H:true;;`           | ZXing format. `\ ; , : "` escaped with `\`.                                                                                                                                                                                                                                                                                           |
+| whatsapp | `https://wa.me/<digits>?text=<utf-8 percent-encoded>` | Needs a full international number.                                                                                                                                                                                                                                                                                                    |
+| phone    | `tel:+51987654321`                                    | E.164 when the country is known, otherwise local digits with a warning. Only digits, `+` and separators; `*` and `#` (USSD codes) are refused.                                                                                                                                                                                        |
+| sms      | `SMSTO:<number>:<message>`                            | See below.                                                                                                                                                                                                                                                                                                                            |
+| email    | `mailto:<to>?cc=…&bcc=…&subject=…&body=…`             | RFC 6068: UTF-8 percent-encoding, space as `%20`, body line breaks as `%0D%0A`.                                                                                                                                                                                                                                                       |
+| vcard    | vCard 3.0                                             | `N`, `FN`, `ORG`, `TITLE`, `TEL;TYPE=`, `EMAIL;TYPE=INTERNET`, `URL`, `ADR`, `NOTE`.                                                                                                                                                                                                                                                  |
+| geo      | `geo:<lat>,<lon>[,<alt>][;u=<m>]`                     | RFC 5870, WGS 84, up to 7 decimals (about 1 cm), no exponents.                                                                                                                                                                                                                                                                        |
+| event    | `BEGIN:VCALENDAR` … `VEVENT`                          | RFC 5545.                                                                                                                                                                                                                                                                                                                             |
 
 Parsers also read the common alternatives: `T:SAE`/`WPA2` Wi-Fi, `api.whatsapp.com/send` and
 `whatsapp://send`, `sms:`/`mms:` URIs with `?body=` or `&body=`, `MATMSG:` email, vCard 2.1 bare
@@ -109,15 +118,17 @@ code but no `+`. There is no default country unless the app passes one.
 Payment QR codes are never generated. In Peru, BCRP Circular 0028-2026 reserves generating them to
 registered entities; elsewhere, re-generated payment QRs are a fraud vector.
 
-| confidence | reason                | when                                                                                                                                         |
-| ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| high       | `emv_mpm_valid_crc`   | Starts with `000201`, TLV parses, ends in `6304` + CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over everything up to and including `6304`. |
-| high       | `emv_cpm`             | EMV consumer-presented mode (base64 of tag `85` `CPV01`).                                                                                    |
-| medium     | `emv_mpm_invalid_crc` | As above, wrong CRC.                                                                                                                         |
-| medium     | `emv_mpm_missing_crc` | TLV parses with merchant tags but no final `63`.                                                                                             |
-| low        | `emv_mpm_malformed`   | Starts with `000201`, TLV does not parse.                                                                                                    |
-| low        | `emv_mpm_embedded`    | Contains `00020101021` + `1`/`2` inside other text (e.g. a URL).                                                                             |
-| none       | `not_payment`         |                                                                                                                                              |
+| confidence | reason                  | when                                                                                                                                         |
+| ---------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| high       | `emv_mpm_valid_crc`     | Starts with `000201`, TLV parses, ends in `6304` + CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over everything up to and including `6304`. |
+| high       | `emv_cpm`               | EMV consumer-presented mode (base64 of tag `85` `CPV01`).                                                                                    |
+| high       | `payment_link`          | Starts with a payment request: `bitcoin:`, `ethereum:`, `upi://pay`, `yape://`, `paypal.me/`…                                                |
+| medium     | `emv_mpm_invalid_crc`   | As above, wrong CRC.                                                                                                                         |
+| medium     | `emv_mpm_missing_crc`   | TLV parses with merchant tags but no final `63`.                                                                                             |
+| low        | `emv_mpm_malformed`     | Starts with `000201`, TLV does not parse.                                                                                                    |
+| low        | `emv_mpm_embedded`      | Contains `00020101021` + `1`/`2` inside other text (e.g. a URL).                                                                             |
+| medium     | `payment_link_embedded` | Carries one of those links inside a message, note or text.                                                                                   |
+| none       | `not_payment`           |                                                                                                                                              |
 
 `isPayment` is true for every confidence except `none`.
 

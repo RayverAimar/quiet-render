@@ -69,6 +69,10 @@ function decodeFindings(outcome: DecodeOutcome): Finding[] {
 function shrinkLogoRatio(facts: DesignFacts): number {
   const logo = facts.logo;
   if (!logo) return 0;
+  // One tap lands on a size that passes, instead of stepping down a guess at a time.
+  if (logo.quietSizeRatio !== undefined && logo.quietSizeRatio > 0) {
+    return Math.min(floor2(logo.quietSizeRatio), floor2(logo.sizeRatio - 0.01));
+  }
   // The renderer's limit is the budget edge, which a near-budget logo already fits under.
   if (logo.maxSizeRatio !== undefined && logo.usage > THRESHOLDS.logoError) {
     return floor2(logo.maxSizeRatio);
@@ -105,7 +109,9 @@ function deriveFixes(
   }
   if (has("inverted_polarity")) add({ code: "disable_inverted", params: {} });
   if (has("logo_over_budget") || has("logo_near_budget")) {
-    add({ code: "shrink_logo", params: { maxRatio: shrinkLogoRatio(facts) } });
+    const maxRatio = shrinkLogoRatio(facts);
+    // 0 means no logo size reads quietly at this level; raising the level is the only fix.
+    if (maxRatio > 0) add({ code: "shrink_logo", params: { maxRatio } });
     setEclH();
   }
   if (has("quiet_zone_small")) {

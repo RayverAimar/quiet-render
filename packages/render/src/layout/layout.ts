@@ -71,7 +71,7 @@ export function layout(qr: QrCode, design: Design, options: LayoutOptions = {}):
     const { x, y, width, height } = frame.viewBox;
     items.push({
       kind: "background",
-      d: contourPath([rect(x, y, width, height)]),
+      d: contourPath([frame.outline ?? rect(x, y, width, height)]),
       paint: design.background,
     });
   }

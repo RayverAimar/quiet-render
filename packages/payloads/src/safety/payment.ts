@@ -7,6 +7,8 @@ export type PaymentReason =
   | "emv_mpm_malformed"
   | "emv_mpm_embedded"
   | "emv_cpm"
+  | "payment_link"
+  | "payment_link_embedded"
   | "not_payment";
 
 export interface PaymentDetection {
@@ -57,6 +59,21 @@ function hasMerchantTag(fields: readonly EmvField[]): boolean {
   });
 }
 
+// Payment-request URIs (BIP 21, EIP 681, NPCI UPI, Solana Pay, wallet apps) and hosted payment
+// pages: scanning one proposes sending money, the same harm as a merchant QR.
+const PAYMENT_LINKS = [
+  /(?:bitcoin|bitcoincash|litecoin|dogecoin|monero|zcash|ethereum|solana|lightning):(?:\/\/)?[\w.?=&%@-]/,
+  /(?:upi|phonepe|paytmmp|gpay|tez):\/\/(?:upi\/)?pay\b/,
+  /(?:yape|plin|venmo|cashapp|zelle|mercadopago):\/\/\S/,
+  /(?:https?:\/\/)?(?:www\.)?(?:paypal\.me\/|paypal\.com\/paypalme\/|venmo\.com\/u\/|cash\.app\/\$|mpago\.la\/|mpago\.li\/)\S/,
+].map((pattern) => pattern.source);
+const STARTS_WITH_PAYMENT_LINK = new RegExp(`^(?:${PAYMENT_LINKS.join("|")})`, "i");
+// Phones turn a link inside a message or a note into a tappable one.
+const CARRIES_PAYMENT_LINK = new RegExp(
+  `(?:^|[\\s(<"'\u00ab:=])(?:${PAYMENT_LINKS.join("|")})`,
+  "i",
+);
+
 function result(confidence: PaymentConfidence, reason: PaymentReason): PaymentDetection {
   return { isPayment: confidence !== "none", confidence, reason };
 }
@@ -84,6 +101,9 @@ export function detectPaymentPayload(payload: string): PaymentDetection {
   // Tag 00 "01" followed by tag 01 "11" (static) or "12" (dynamic) inside a longer string,
   // e.g. a payment QR pasted into a URL or text.
   if (/00020101021[12]/.test(trimmed)) return result("low", "emv_mpm_embedded");
+
+  if (STARTS_WITH_PAYMENT_LINK.test(trimmed)) return result("high", "payment_link");
+  if (CARRIES_PAYMENT_LINK.test(trimmed)) return result("medium", "payment_link_embedded");
 
   return result("none", "not_payment");
 }

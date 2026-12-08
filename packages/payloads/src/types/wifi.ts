@@ -1,6 +1,11 @@
 import { defineCodec } from "../core/codec";
 import { issue, warning } from "../core/codes";
-import { escapeFieldValue, parseFieldRecord, unescapeFieldValue } from "../core/fields";
+import {
+  escapeFieldValue,
+  parseFieldRecord,
+  parseFieldSpans,
+  unescapeFieldValue,
+} from "../core/fields";
 import { checkText, type Findings, merge, utf8Length } from "../core/text";
 
 export type WifiSecurity = "WPA" | "WPA2" | "WPA3" | "WEP" | "nopass";
@@ -50,7 +55,9 @@ function checkPassword(input: WifiInput, findings: Findings): void {
   }
   if (input.security === "WEP") findings.warnings.push(warning("security", "wifi.wep_insecure"));
   if (isRawKey(password, input.security)) {
-    findings.warnings.push(warning("password", "wifi.password_hex_key"));
+    findings.warnings.push(
+      warning("password", "wifi.password_hex_key", { digits: password.length }),
+    );
   } else if (input.security === "WEP") {
     if (!WEP_ASCII_LENGTHS.includes(password.length)) {
       findings.issues.push(issue("password", "wifi.wep_key_length"));
@@ -67,13 +74,12 @@ function compile(input: WifiInput) {
   const findings = checkText("ssid", input.ssid, false);
   if (input.ssid === "") findings.issues.push(issue("ssid", "required"));
   if (utf8Length(input.ssid) > 32) {
-    findings.issues.push(issue("ssid", "too_long", { max: 32, unit: "bytes" }));
+    findings.issues.push(issue("ssid", "too_long", { max: 32 }));
   }
   if (input.ssid.trim() !== input.ssid) {
     findings.warnings.push(warning("ssid", "wifi.leading_trailing_space"));
   }
   const quote = input.quoteHexSsid === true && HEX.test(input.ssid);
-  if (HEX.test(input.ssid) && !quote) findings.warnings.push(warning("ssid", "wifi.ssid_hex_like"));
   checkPassword(input, findings);
 
   const ssid = quote ? `"${input.ssid}"` : escapeFieldValue(input.ssid);
@@ -125,3 +131,13 @@ function parse(payload: string): WifiInput | null {
 }
 
 export const wifi = defineCodec("wifi", compile, parse);
+
+/** Where the password sits in a WIFI: payload, as written (escapes included), to mask it. */
+export function wifiPasswordSpan(
+  payload: string,
+): { readonly at: number; readonly length: number } | undefined {
+  if (!/^WIFI:/i.test(payload)) return undefined;
+  const password = parseFieldSpans(payload.slice(5)).get("P");
+  if (!password || password.value === "") return undefined;
+  return { at: 5 + password.at, length: password.value.length };
+}

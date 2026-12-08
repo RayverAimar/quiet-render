@@ -31,10 +31,19 @@ describe("email build", () => {
 
   it.each([
     [{ to: "" }, [{ field: "to", code: "required" }]],
-    [{ to: "ana" }, [{ field: "to", code: "email.invalid_address" }]],
-    [{ to: "ana@ejemplo" }, [{ field: "to", code: "email.invalid_address" }]],
-    [{ to: "a b@ejemplo.pe" }, [{ field: "to", code: "email.invalid_address" }]],
-    [{ to: "a@b.pe", cc: ["mal"] }, [{ field: "cc.0", code: "email.invalid_address" }]],
+    [{ to: "ana" }, [{ field: "to", code: "email.invalid_address", params: { address: "ana" } }]],
+    [
+      { to: "ana@ejemplo" },
+      [{ field: "to", code: "email.invalid_address", params: { address: "ana@ejemplo" } }],
+    ],
+    [
+      { to: "a b@ejemplo.pe" },
+      [{ field: "to", code: "email.invalid_address", params: { address: "a b@ejemplo.pe" } }],
+    ],
+    [
+      { to: "a@b.pe", cc: ["mal"] },
+      [{ field: "cc.0", code: "email.invalid_address", params: { address: "mal" } }],
+    ],
     [{ to: "a@b.pe", subject: "a\nb" }, [{ field: "subject", code: "text.newline_not_allowed" }]],
   ] satisfies [EmailInput, unknown[]][])("validates %j", (input, issues) => {
     expect(email.validate(input)).toEqual(issues);

@@ -1,4 +1,5 @@
 export type { Finding, FindingCode, Fix, FixCode, Severity } from "./codes";
+export { contrastRatio, parseHex, relativeLuminance } from "./color";
 export { type JsqrFunction, jsqrDecoder } from "./decoder/jsqr";
 export type {
   AdvisoryResult,
@@ -27,12 +28,14 @@ export {
   runCheck,
 } from "./run";
 export {
+  type ColorFacts,
   checkStatic,
   type DesignFacts,
   type LogoFacts,
   type StaticMetrics,
   type StaticReport,
   THRESHOLDS,
+  worstContrast,
 } from "./static";
 export { CheckInputError } from "./validate";
 export type { LabResult, Level, Verdict } from "./verdict";

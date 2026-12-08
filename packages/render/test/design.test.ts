@@ -3,6 +3,7 @@ import { type Migration, migrateDesign } from "../src/design/migrate";
 import {
   DESIGN_VERSION,
   defaultDesign,
+  encodeForDesign,
   encodeOptionsFor,
   PRESET_IDS,
   PRESETS,
@@ -190,5 +191,21 @@ describe("encodeOptionsFor", () => {
       mask: 3,
       boostEcl: false,
     });
+  });
+});
+
+describe("encodeForDesign", () => {
+  const long = "x".repeat(2500);
+
+  test("auto drops to L when the content only fits there", () => {
+    expect(encodeForDesign(long, defaultDesign, "print").ecl).toBe("L");
+  });
+
+  test("auto keeps its own level when the content fits", () => {
+    expect(encodeForDesign("https://example.com", defaultDesign, "print").ecl).not.toBe("L");
+  });
+
+  test("an explicit level never falls back", () => {
+    expect(() => encodeForDesign(long, { ...defaultDesign, ecl: "Q" })).toThrow();
   });
 });

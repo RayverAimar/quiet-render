@@ -20,6 +20,8 @@ const qr = encodeText("¿Dónde está?", { ecl: "M" });
 | `isDark(qr, x, y)`                       | `false` outside the symbol.                                                                                                              |
 | `ecCapacity(block)`                      | `floor(ecCodewords / 2)`, the codeword errors a block corrects.                                                                          |
 | `getVersionCapacity(version, ecl, mode)` | Characters one segment of `mode` fits in that symbol.                                                                                    |
+| `largestByteCapacity(options?)`          | UTF-8 bytes any text fits in version 40 at `options.ecl`, less the ECI designator when `eci` is set.                                     |
+| `fitsLargest(text, options?)`            | Whether the text fits version 40 with `options`; settled by `largestByteCapacity` when it can, by encoding otherwise.                    |
 
 Options (`EncodeOptions`): `ecl` (default `"M"`), `minVersion`/`maxVersion` (1–40), `mask` (0–7 or
 `"auto"`), `boostEcl` (default `true`: raise the level while the version stays the same), `eci`.

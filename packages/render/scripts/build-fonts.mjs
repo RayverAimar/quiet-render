@@ -14,6 +14,14 @@ const FONTS = [
   },
   { id: "newsreader", file: "@fontsource/newsreader/files/newsreader-latin-500-normal.woff" },
   { id: "dm-mono", file: "@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff" },
+  { id: "nunito", file: "@fontsource/nunito/files/nunito-latin-700-normal.woff" },
+  {
+    id: "libre-baskerville",
+    file: "@fontsource/libre-baskerville/files/libre-baskerville-latin-600-normal.woff",
+  },
+  { id: "oswald", file: "@fontsource/oswald/files/oswald-latin-500-normal.woff" },
+  { id: "caveat", file: "@fontsource/caveat/files/caveat-latin-600-normal.woff" },
+  { id: "jost", file: "@fontsource/jost/files/jost-latin-500-normal.woff" },
 ];
 
 const ascii = Array.from({ length: 0x7f - 0x20 }, (_, i) => String.fromCharCode(0x20 + i)).join("");

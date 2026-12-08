@@ -11,10 +11,12 @@ import {
   defaultDesign,
   type LogoGeometry,
   logoBudget,
+  logoUsage,
   MAX_LOGO_RATIO,
   MIN_LOGO_RATIO,
   makeRoomForLogo,
   maxLogoRatio,
+  quietLogoRatio,
 } from "../src/index";
 import { coveredModules, logoArea } from "../src/layout/logo-area";
 import { SEED } from "./arbitraries";
@@ -173,6 +175,45 @@ describe("maxLogoRatio", () => {
     const logo = { padding: 1, shape: "square" as const };
     expect(maxLogoRatio(atVersion(6, "H"), logo)).toBeGreaterThan(
       maxLogoRatio(atVersion(6, "L"), logo),
+    );
+  });
+});
+
+describe("logoUsage", () => {
+  test("is at most 1 exactly when the blocks are within budget", () => {
+    const qr = atVersion(8, "H");
+    for (const sizeRatio of [0.1, 0.2, 0.3]) {
+      const logo = { sizeRatio, padding: 1, shape: "square" as const };
+      expect(logoUsage(qr, logo) <= 1).toBe(logoBudget(qr, logo).withinBudget);
+    }
+    expect(logoUsage(qr, { sizeRatio: 0, padding: 0, shape: "square" })).toBe(0);
+  });
+});
+
+describe("quietLogoRatio", () => {
+  const logo = { sizeRatio: MAX_LOGO_RATIO, padding: 1, shape: "rounded" as const };
+
+  test("is the last 0.001 step below the threshold", () => {
+    for (const version of [5, 8, 12]) {
+      const qr = atVersion(version, "H");
+      const quiet = quietLogoRatio(qr, logo, 0.85);
+      expect(quiet).toBeGreaterThan(0);
+      expect(logoUsage(qr, { ...logo, sizeRatio: quiet })).toBeLessThan(0.85);
+      expect(logoBudget(qr, { ...logo, sizeRatio: quiet }).ok).toBe(true);
+      expect(logoUsage(qr, { ...logo, sizeRatio: quiet + 0.001 })).toBeGreaterThanOrEqual(0.85);
+    }
+  });
+
+  test("never exceeds the size it starts from, nor the budget's own maximum", () => {
+    const qr = atVersion(10, "H");
+    expect(quietLogoRatio(qr, { ...logo, sizeRatio: 0.1 }, 0.85)).toBe(0.1);
+    expect(quietLogoRatio(qr, logo, 1.01)).toBeLessThanOrEqual(maxLogoRatio(qr, logo));
+  });
+
+  test("is 0 when not even the smallest logo is quiet", () => {
+    expect(quietLogoRatio(atVersion(3, "L"), logo, 0.85)).toBe(0);
+    expect(quietLogoRatio(atVersion(10, "H"), { ...logo, sizeRatio: MIN_LOGO_RATIO / 2 }, 1)).toBe(
+      0,
     );
   });
 });
