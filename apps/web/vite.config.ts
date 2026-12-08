@@ -51,8 +51,8 @@ const pwa = VitePWA({
     description: "QR codes in your style, scan-tested before you print.",
     lang: "es",
     display: "standalone",
-    start_url: "/",
-    scope: "/",
+    start_url: "./",
+    scope: "./",
     background_color: "#f3f4f6",
     theme_color: "#f3f4f6",
     icons: [
@@ -73,7 +73,8 @@ const pwa = VitePWA({
   },
 });
 
-const { VITEST } = process.env;
+// GitHub Pages serves the app under /<repo>/; local builds stay at the root.
+const { VITEST, BASE_PATH = "/" } = process.env;
 
 // Optional jsPDF helpers (HTML to PDF) the app never calls: keep their 600 kB out of the build.
 const unused = new URL("./src/lib/emptyModule.ts", import.meta.url).pathname;
@@ -82,6 +83,7 @@ const UNUSED_JSPDF_HELPERS = Object.fromEntries(
 );
 
 export default defineConfig({
+  base: BASE_PATH,
   plugins: [react(), cspMeta(), fontsAsset(), ...(VITEST ? [] : [pwa])],
   resolve: { alias: UNUSED_JSPDF_HELPERS },
   worker: { format: "es", plugins: () => [fontsAsset()] },

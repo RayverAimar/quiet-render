@@ -95,3 +95,5 @@ The preview is an `<img>` of a blob URL, so SVG never enters the DOM. An uploade
 is also drawn through an `<img>` and re-encoded to PNG on a canvas, which strips its metadata. `e2e/smoke.spec.ts` fails on
 any console error (CSP violations included) or request to another origin, and checks the app works
 offline after the first visit. Hosts that do not read `public/_headers` must send the same header.
+GitHub Pages sends no custom headers, so there the build's meta policy applies, without
+`frame-ancestors` (which a meta tag cannot set).

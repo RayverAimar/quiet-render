@@ -6,7 +6,8 @@ Guidance for Claude Code in this repository.
 
 **Quiet Render**: a QR code generator that runs 100% in the browser (PWA, offline), with deep
 customization and a scan check that proves a design still scans, plus the smallest printable size.
-Architecture and contracts: `docs/ARCHITECTURE.md`. Personal side project, local repo for now.
+Architecture and contracts: `docs/ARCHITECTURE.md`. Personal side project, public on GitHub and deployed to GitHub Pages on every push to `main`
+(`.github/workflows/pages.yml`).
 
 ## Layout (pnpm workspaces)
 
