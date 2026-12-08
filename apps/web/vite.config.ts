@@ -73,8 +73,7 @@ const pwa = VitePWA({
   },
 });
 
-// GitHub Pages serves the app under /<repo>/; local builds stay at the root.
-const { VITEST, BASE_PATH = "/" } = process.env;
+const { VITEST } = process.env;
 
 // Optional jsPDF helpers (HTML to PDF) the app never calls: keep their 600 kB out of the build.
 const unused = new URL("./src/lib/emptyModule.ts", import.meta.url).pathname;
@@ -83,7 +82,8 @@ const UNUSED_JSPDF_HELPERS = Object.fromEntries(
 );
 
 export default defineConfig({
-  base: BASE_PATH,
+  // Relative, so the same build works at the root and under GitHub Pages' /<repo>/.
+  base: "./",
   plugins: [react(), cspMeta(), fontsAsset(), ...(VITEST ? [] : [pwa])],
   resolve: { alias: UNUSED_JSPDF_HELPERS },
   worker: { format: "es", plugins: () => [fontsAsset()] },
