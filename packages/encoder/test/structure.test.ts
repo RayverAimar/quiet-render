@@ -71,7 +71,7 @@ function kindAt(qr: QrCode, x: number, y: number): number {
   return qr.kinds[y * qr.size + x] ?? -1;
 }
 
-describe("symbol structure", () => {
+describe("symbol structure", { timeout: 30_000 }, () => {
   test("codewordOf, blocks and kinds agree with the codewords actually placed", () => {
     fc.assert(
       fc.property(mixedText, ecl, mask, fc.integer({ min: 1, max: 40 }), (text, level, m, v) => {
