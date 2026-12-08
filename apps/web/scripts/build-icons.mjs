@@ -1,10 +1,10 @@
-// Draws the app icons (a finder pattern: ink tile, white ring, accent pupil) without any image tool.
+// Draws the app icons, the same mark as `Mark` in src/app/brand.tsx, without any image tool.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
-const INK = [0x15, 0x16, 0x1a];
-const PAPER = [0xff, 0xff, 0xff];
-const ACCENT = [0x6f, 0x9b, 0xff];
+const INK = [0x15, 0x17, 0x1a];
+// --accent-soft in the light theme.
+const ACCENT = [0xcf, 0xe4, 0xe0];
 const SAMPLES = 4;
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -54,15 +54,10 @@ function insideRounded(u, v, half, radius) {
   return dx * dx + dy * dy <= radius * radius;
 }
 
-const insideSquare = (u, v, half) => Math.abs(u) <= half && Math.abs(v) <= half;
-
-/** `u`, `v` run -0.5..0.5 over the tile; `mark` is the ring's side as a share of the tile. */
-function sample(u, v, { radius, mark }) {
+/** `u`, `v` run -0.5..0.5 over the tile; sizes are shares of the tile's side. */
+function sample(u, v, { radius, pupil, pupilRadius }) {
   if (!insideRounded(u, v, 0.5, radius)) return null;
-  const ring = mark / 2;
-  if (insideSquare(u, v, ring * 0.28)) return ACCENT;
-  if (insideSquare(u, v, ring) && !insideSquare(u, v, ring * 0.56)) return PAPER;
-  return INK;
+  return insideRounded(u, v, pupil / 2, pupilRadius) ? ACCENT : INK;
 }
 
 function icon(size, shape) {
@@ -86,9 +81,11 @@ function icon(size, shape) {
   });
 }
 
-const ROUNDED = { radius: 0.22, mark: 0.56 };
-// Maskable icons are cropped to a circle of 80% of the tile, so the mark stays inside it.
-const MASKABLE = { radius: 0, mark: 0.44 };
+// brand.tsx draws on a 24-unit grid: a 7-unit corner, a 10-unit pupil with a 3.5-unit corner.
+const PUPIL = { pupil: 10 / 24, pupilRadius: 3.5 / 24 };
+const ROUNDED = { radius: 7 / 24, ...PUPIL };
+// Maskable icons are cropped by the system, so the tile is square and the pupil sits well inside.
+const MASKABLE = { radius: 0, ...PUPIL };
 
 const out = new URL("../public/icons/", import.meta.url);
 mkdirSync(out, { recursive: true });

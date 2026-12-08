@@ -27,12 +27,12 @@ page: no account, no server, nothing you type leaves the device.</sub>
 
 ## Screenshots
 
-| | |
-|:--|:--|
+|                                                                                                                                                                    |                                                                                                                                                             |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <img src="docs/screenshots/quiet-render-style.webp" alt="The style panel with ten looks, module shapes, eyes, colour, logo and frame, next to a navy dotted code"> | <img src="docs/screenshots/quiet-render-read.webp" alt="The Read page warning 'No confíes en él' for a code that opens paypa1.com, a look-alike of PayPal"> |
-| **Make it yours.** Looks, module and eye shapes, colours and gradients, a logo and a frame with a caption. Every change is re-checked. | **Read before you trust.** Open a QR image to see what it really does: look-alike domains, hidden characters and dial codes are called out. |
-| <img src="docs/screenshots/quiet-render-batch.webp" alt="Batch: twelve table rows turned into twelve codes from a template, all ready"> | <img src="docs/screenshots/quiet-render-dark-en.webp" alt="A WiFi code in English and the dark theme, marked 'Scans well, safe from 249 px'"> |
-| **Batch.** One code per row of a CSV, from a column or a template, as a ZIP or a sheet of labels. | **Spanish and English**, light and dark, keyboard and screen-reader friendly. |
+| **Make it yours.** Looks, module and eye shapes, colours and gradients, a logo and a frame with a caption. Every change is re-checked.                             | **Read before you trust.** Open a QR image to see what it really does: look-alike domains, hidden characters and dial codes are called out.                 |
+| <img src="docs/screenshots/quiet-render-batch.webp" alt="Batch: twelve table rows turned into twelve codes from a template, all ready">                            | <img src="docs/screenshots/quiet-render-dark-en.webp" alt="A WiFi code in English and the dark theme, marked 'Scans well, safe from 249 px'">               |
+| **Batch.** One code per row of a CSV, from a column or a template, as a ZIP or a sheet of labels.                                                                  | **Spanish and English**, light and dark, keyboard and screen-reader friendly.                                                                               |
 
 <p align="center"><img src="docs/screenshots/quiet-render-phone.webp" alt="Creating a framed code on a phone, with Estilo and Descargar in the bottom bar" width="240"></p>
 
@@ -42,7 +42,7 @@ page: no account, no server, nothing you type leaves the device.</sub>
   places and calendar events, each with its own form and correct escaping.
 - **A scan check, not a promise.** Every design is decoded by [zxing](https://github.com/zxing-cpp/zxing-cpp)
   after seeded blur, low resolution, perspective, glare and low contrast. The verdict says
-  *Escanea bien*, *Puede fallar* (and why) or *Probablemente ilegible*, with one-tap fixes, and
+  _Escanea bien_, _Puede fallar_ (and why) or _Probablemente ilegible_, with one-tap fixes, and
   tells you the smallest safe size in pixels or centimetres.
 - **Safety for the people who scan.** Warnings for look-alike domains, hidden and direction-flipping
   characters, credentials in links, open WiFi and USSD dial codes such as call forwarding. It never
