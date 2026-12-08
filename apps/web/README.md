@@ -35,7 +35,11 @@ A feature never edits shared files. Create `src/features/<name>/` with:
 - `messages.ts`: `export default defineMessages("<name>", { es: {…}, en: {…} })`. Both locales must
   have the same keys or it does not compile. Use them as `t(messages.keys.title, params)` with
   `const t = useT()`. A large feature splits its copy into `messages/<group>.ts`, each with its own
-  namespace (`createContent`, `createStyle`, `createExport`).
+  namespace (`createStyle`, `createExport`).
+
+Code two features share lives outside `features/`: `src/design/` (stored design, output size,
+fixes, verdict), `src/export/` (files and downloads) and `src/content/` (content types and their
+fields), each with its own `messages.ts` where it has copy.
 
 Routes are hashes: `#/`, `#/saved`, `#/batch`, `#/read`, `#/about`. A share link `#d=<design>` opens
 the Create page; `useLocation().share` holds the encoded design. `#/kit` shows every primitive.

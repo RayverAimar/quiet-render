@@ -1,20 +1,25 @@
 import type { CheckReport } from "@quiet-render/check";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { copyPng, download, shareFile } from "../../../export/deliver";
 import { useT } from "../../../i18n/locale";
 import { showToast } from "../../../ui";
 import { exporting as messages } from "../messages/export";
-import { copyPng, download, shareFile } from "./deliver";
 import { type ExportFormat, ExportGateError, type ExportSource, produce } from "./produce";
 
-export type ExportAction = ExportFormat | "copy" | "share";
+type ExportAction = "download" | "copy" | "share";
+
+interface ExportRequest {
+  readonly action: ExportAction;
+  readonly format: ExportFormat;
+}
 
 type ExportState =
   | { readonly status: "idle" }
-  | { readonly status: "working"; readonly action: ExportAction; readonly source: ExportSource }
-  /** The file failed the scan check; the same action again exports it anyway. */
+  | { readonly status: "working"; readonly request: ExportRequest; readonly source: ExportSource }
+  /** The file failed the scan check; the same request again exports it anyway. */
   | {
       readonly status: "confirm";
-      readonly action: ExportAction;
+      readonly request: ExportRequest;
       readonly report: CheckReport;
       readonly source: ExportSource;
     }
@@ -23,9 +28,8 @@ type ExportState =
 
 const IDLE: ExportState = { status: "idle" };
 
-function formatOf(action: ExportAction): ExportFormat {
-  return action === "copy" || action === "share" ? "png" : action;
-}
+const sameRequest = (a: ExportRequest, b: ExportRequest): boolean =>
+  a.action === b.action && a.format === b.format;
 
 function gateOf(file: Promise<unknown>): Promise<ExportGateError | undefined> {
   return file.then(
@@ -36,7 +40,8 @@ function gateOf(file: Promise<unknown>): Promise<ExportGateError | undefined> {
 
 export interface Exporter {
   readonly state: ExportState;
-  run(action: ExportAction): void;
+  /** `override` exports a file that fails the scan check, for a person already warned of it. */
+  run(request: ExportRequest, override?: boolean): void;
 }
 
 export function useExport(source: ExportSource): Exporter {
@@ -48,25 +53,30 @@ export function useExport(source: ExportSource): Exporter {
   latest.current = { source, state };
 
   const run = useCallback(
-    async (action: ExportAction) => {
+    async (request: ExportRequest, warned: boolean) => {
       const { source: started, state: before } = latest.current;
-      const override = before.status === "confirm" && before.action === action;
+      const override =
+        warned || (before.status === "confirm" && sameRequest(before.request, request));
       const settle = (next: ExportState) =>
         setState((current) =>
           current.status !== "idle" && current.source === started ? next : current,
         );
-      setState({ status: "working", action, source: started });
-      const file = produce(formatOf(action), started, override);
+      setState({ status: "working", request, source: started });
+      // The clipboard takes images only as PNG.
+      const format = request.action === "copy" ? "png" : request.format;
+      const file = produce(format, started, override);
       try {
-        if (action === "copy") {
+        if (request.action === "copy") {
           await copyPng(file.then(({ blob }) => blob));
-          showToast({ message: t(messages.keys.copied) });
+          showToast({ message: t(messages.keys.copied), key: "export" });
         } else {
           const { blob, name } = await file;
-          if (action === "share") await shareFile(blob, name);
-          else {
+          if (request.action === "share") {
+            await shareFile(blob, name);
+            showToast({ message: t(messages.keys.shared), key: "export" });
+          } else {
             download(blob, name);
-            showToast({ message: t(messages.keys.downloaded, { name }) });
+            showToast({ message: t(messages.keys.downloaded, { name }), key: "export" });
           }
         }
       } catch (error) {
@@ -75,7 +85,7 @@ export function useExport(source: ExportSource): Exporter {
           const { report } = gate;
           settle(
             gate.gate === "confirm"
-              ? { status: "confirm", action, report, source: started }
+              ? { status: "confirm", request, report, source: started }
               : { status: "blocked", report, source: started },
           );
           return;
@@ -83,7 +93,7 @@ export function useExport(source: ExportSource): Exporter {
         // Closing the share sheet is a choice, not a failure.
         const aborted = error instanceof DOMException && error.name === "AbortError";
         if (!aborted && latest.current.source === started) {
-          showToast({ message: t(messages.keys.failed) });
+          showToast({ message: t(messages.keys.failed), key: "export" });
         }
       }
       settle(IDLE);
@@ -91,5 +101,8 @@ export function useExport(source: ExportSource): Exporter {
     [t],
   );
 
-  return useMemo(() => ({ state, run: (action) => void run(action) }), [state, run]);
+  return useMemo(
+    () => ({ state, run: (request, override = false) => void run(request, override) }),
+    [state, run],
+  );
 }

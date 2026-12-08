@@ -32,11 +32,15 @@ test("an uploaded QR shows its link and findings, and only opens after the full 
   await upload(page, file);
 
   await expect(page.getByRole("heading", { level: 2, name: "Abre un enlace" })).toBeFocused();
-  await expect(page.getByText("Cuidado")).toBeVisible();
+  await expect(page.getByText("No confíes en él")).toBeVisible();
   await expect(page.getByRole("region", { name: "Contenido" }).getByText(link)).toBeVisible();
+  // One headline, the most serious finding; the others wait behind "¿Por qué?".
   await expect(
-    page.getByRole("listitem").filter({ hasText: "El dominio imita a Interbank" }),
+    page.getByText("El dominio imita a Interbank, pero no es su sitio oficial."),
   ).toBeVisible();
+  await expect(page.getByText(/^Los dominios \.top se usan mucho/)).toBeHidden();
+  await page.getByText("¿Por qué?").click();
+  await expect(page.getByText(/^Los dominios \.top se usan mucho/)).toBeVisible();
 
   await page.getByRole("button", { name: "Abrir enlace" }).click();
   const dialog = page.getByRole("dialog", { name: "¿Abrir este enlace?" });
@@ -61,11 +65,9 @@ test("a lookalike link inside a contact is flagged and not offered to open", asy
   await upload(page, await qrImage(page, vcard, testInfo.outputPath("vcard.png")));
 
   await expect(page.getByRole("heading", { level: 2, name: "Guarda un contacto" })).toBeFocused();
-  await expect(page.getByText("Cuidado")).toBeVisible();
+  await expect(page.getByText("No confíes en él")).toBeVisible();
   await expect(
-    page.getByRole("listitem").filter({
-      hasText: "El dominio imita a BCP, pero no es su sitio oficial. Enlace: bcp-pe.xyz",
-    }),
+    page.getByText("El dominio imita a BCP, pero no es su sitio oficial. Enlace: bcp-pe.xyz"),
   ).toBeVisible();
   await expect(page.getByText("Sin señales de riesgo")).toBeHidden();
   await expect(page.getByRole("button", { name: "Abrir enlace" })).toBeHidden();

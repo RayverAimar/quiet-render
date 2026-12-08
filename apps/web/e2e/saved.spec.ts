@@ -8,8 +8,16 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><r
 
 async function pickTemplate(page: Page, name: string): Promise<void> {
   await page.goto("/#/");
-  await page.getByRole("tab", { name: "Plantillas" }).click();
-  await page.getByRole("radiogroup", { name: "Plantillas" }).getByText(name).click();
+  await openPart(page, "Aspecto");
+  await page
+    .getByRole("radiogroup", { name: "Plantillas" })
+    .getByText(name, { exact: true })
+    .click();
+}
+
+async function openPart(page: Page, part: string): Promise<void> {
+  const pill = page.getByRole("button", { name: new RegExp(`^${part}`) });
+  if ((await pill.getAttribute("aria-expanded")) !== "true") await pill.click();
 }
 
 function moduleShape(page: Page): Promise<string> {
@@ -31,15 +39,16 @@ test("a saved design survives a reload and opens back in Create", async ({ page,
   const seen = watch(page, baseURL);
   await page.goto("/");
   await page.getByRole("textbox", { name: "Enlace" }).fill("ejemplo.com/carta");
-  await page.getByRole("tab", { name: "Logo" }).click();
+  await openPart(page, "Logo");
   await page
     .getByLabel("Subir logo", { exact: true })
     .setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from(LOGO_SVG) });
-  await pickTemplate(page, "Puntos");
+  await pickTemplate(page, "Todo puntos");
   await expect.poll(() => moduleShape(page)).toBe("dots");
 
   await page.goto("/#/saved");
   await page.getByRole("button", { name: "Guardar el diseño actual" }).click();
+  await page.getByRole("button", { name: "Guardar diseño", exact: true }).click();
   await expect(toast(page).filter({ hasText: "Guardado como «Diseño 1»." })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { level: 2, name: "Diseño 1" })).toBeVisible();
@@ -58,14 +67,14 @@ test("a saved design survives a reload and opens back in Create", async ({ page,
   await expect(page.getByRole("heading", { level: 1, name: "Crea tu código QR" })).toBeVisible();
   await expect(arrival(page)).toContainText("Diseño abierto desde Mis diseños.");
   await expect.poll(() => moduleShape(page)).toBe("dots");
-  await page.getByRole("tab", { name: "Logo" }).click();
+  await openPart(page, "Logo");
   await expect(page.getByRole("img", { name: "Tu logo" })).toBeVisible();
 
   await arrival(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(arrival(page)).toHaveCount(0);
   await expect.poll(() => moduleShape(page)).toBe("square");
   // Opening is an edit like any other: the editor's own undo brings the opened design back.
-  await page.locator(".create__tools").getByRole("button", { name: "Deshacer" }).click();
+  await page.locator(".create-undo").getByRole("button", { name: "Deshacer" }).click();
   await expect.poll(() => moduleShape(page)).toBe("dots");
 
   expect(seen.errors).toEqual([]);
@@ -75,6 +84,7 @@ test("a saved design survives a reload and opens back in Create", async ({ page,
 test("export, import, duplicate and delete with undo", async ({ page }) => {
   await page.goto("/#/saved");
   await page.getByRole("button", { name: "Guardar el diseño actual" }).click();
+  await page.getByRole("button", { name: "Guardar diseño", exact: true }).click();
   await page.getByRole("button", { name: "Más acciones para Diseño 1" }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -87,9 +97,9 @@ test("export, import, duplicate and delete with undo", async ({ page }) => {
     { name: "design.json", mimeType: "application/json", buffer: exported },
     { name: "broken.json", mimeType: "application/json", buffer: Buffer.from('{"v":99}') },
   ]);
-  await expect(toast(page).filter({ hasText: "Diseños importados: 1." })).toBeVisible();
-  await expect(toast(page).filter({ hasText: "no se pudieron leer: 1." })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Diseño 1" })).toHaveCount(2);
+  await expect(page.getByText("1 ya estaba guardado.")).toBeVisible();
+  await expect(page.getByText(/«broken\.json»/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Diseño 1" })).toHaveCount(1);
 
   await page.getByRole("button", { name: "Más acciones para Diseño 1" }).first().click();
   await page.getByRole("menuitem", { name: "Duplicar" }).click();
@@ -109,11 +119,12 @@ test("a share link carries the style, never the content unless asked", async ({
 }) => {
   const seen = watch(page, baseURL);
   await page.goto("/");
+  await openPart(page, "Avanzado");
   await page.getByText("Recordar mi contenido en este dispositivo").click();
   await page.getByRole("radiogroup", { name: "Tipo de contenido" }).getByText("WiFi").click();
   await page.getByRole("textbox", { name: "Nombre de la red" }).fill("Casa");
   await page.getByRole("textbox", { name: "Contraseña" }).fill("secreto123");
-  await pickTemplate(page, "Puntos");
+  await pickTemplate(page, "Todo puntos");
   await expect.poll(() => moduleShape(page)).toBe("dots");
 
   await page.goto("/#/saved");
@@ -137,9 +148,9 @@ test("a share link carries the style, never the content unless asked", async ({
   await expect(
     recipient.getByRole("img", { name: "Muestra del diseño con un enlace de ejemplo" }),
   ).toBeVisible();
-  await expect(recipient.getByRole("button", { name: "Descargar PNG" })).toBeDisabled();
+  await expect(recipient.getByRole("button", { name: /^Descargar PNG/ })).toBeDisabled();
   await recipient.getByRole("textbox", { name: "Enlace" }).fill("ejemplo.com");
-  await expect(recipient.getByRole("button", { name: "Descargar PNG" })).toBeEnabled();
+  await expect(recipient.getByRole("button", { name: /^Descargar PNG/ })).toBeEnabled();
   await expect(arrival(recipient)).toBeVisible();
 
   await recipient.goto(withContent);
@@ -187,6 +198,7 @@ test("an undo toast waits while focused and hands focus back when it closes", as
   await page.clock.install();
   await page.goto("/#/saved");
   await page.getByRole("button", { name: "Guardar el diseño actual" }).click();
+  await page.getByRole("button", { name: "Guardar diseño", exact: true }).click();
   await page.getByRole("button", { name: "Más acciones para Diseño 1" }).click();
   await page.getByRole("menuitem", { name: "Eliminar" }).click();
   const undo = toast(page).getByRole("button", { name: "Deshacer" });

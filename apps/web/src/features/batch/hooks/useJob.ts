@@ -8,7 +8,13 @@ type JobState<Id extends string> =
       readonly completed: number;
       readonly total: number;
     }
-  | { readonly status: "failed"; readonly id: Id; readonly error: unknown };
+  | { readonly status: "failed"; readonly id: Id; readonly error: unknown }
+  | {
+      readonly status: "cancelled";
+      readonly id: Id;
+      readonly completed: number;
+      readonly total: number;
+    };
 
 type Progress = (completed: number, total: number) => void;
 
@@ -50,7 +56,16 @@ export function useJob<Id extends string>(): Job<Id> {
 
   const cancel = useCallback(() => {
     controller.current?.abort();
-    setState({ status: "idle" });
+    setState((current) =>
+      current.status === "running"
+        ? {
+            status: "cancelled",
+            id: current.id,
+            completed: current.completed,
+            total: current.total,
+          }
+        : current,
+    );
   }, []);
 
   return { state, run, cancel };

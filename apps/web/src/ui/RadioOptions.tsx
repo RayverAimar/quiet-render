@@ -15,14 +15,17 @@ export interface RadioOptionsProps<T extends string> {
   /** Names the group for assistive technology. */
   readonly label: string;
   readonly options: readonly RadioOption<T>[];
-  readonly value: T;
+  /** `undefined` leaves every option unchecked. */
+  readonly value: T | undefined;
   readonly onValueChange: (value: T) => void;
+  /** Called with the option a mouse rests on or the keyboard reaches, and `undefined` when it leaves. */
+  readonly onPreview?: (value: T | undefined) => void;
+  readonly className?: string | undefined;
 }
 
 interface RadioOptionsBaseProps<T extends string> extends RadioOptionsProps<T> {
   /** Block class; items get `__item` and their face `__face`. */
   readonly block: string;
-  readonly className?: string | undefined;
   readonly iconSize?: number;
   readonly children?: ReactNode;
 }
@@ -33,6 +36,7 @@ export function RadioOptions<T extends string>({
   options,
   value,
   onValueChange,
+  onPreview,
   block,
   className,
   iconSize = 16,
@@ -41,7 +45,14 @@ export function RadioOptions<T extends string>({
   return (
     <div role="radiogroup" aria-label={label} className={cx(block, className)}>
       {options.map((option) => (
-        <label key={option.value} className={`${block}__item`}>
+        <label
+          key={option.value}
+          className={`${block}__item`}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") onPreview?.(option.value);
+          }}
+          onPointerLeave={() => onPreview?.(undefined)}
+        >
           <input
             type="radio"
             className="ui-visually-hidden"
@@ -49,7 +60,11 @@ export function RadioOptions<T extends string>({
             value={option.value}
             checked={option.value === value}
             onChange={() => onValueChange(option.value)}
-            onFocus={revealOnFocus}
+            onFocus={(event) => {
+              revealOnFocus(event);
+              if (event.currentTarget.matches(":focus-visible")) onPreview?.(option.value);
+            }}
+            onBlur={() => onPreview?.(undefined)}
           />
           <span className={`${block}__face`}>
             {option.visual}

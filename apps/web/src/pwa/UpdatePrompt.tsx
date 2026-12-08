@@ -2,7 +2,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { useEffect } from "react";
 import { useT } from "../i18n/locale";
 import { app } from "../i18n/messages/app";
-import { showToast } from "../ui/Toast";
+import { showToast } from "../ui";
 import { offlineReady as offlineStore } from "./offline";
 
 /** Registers the service worker and asks before swapping in a new version. */

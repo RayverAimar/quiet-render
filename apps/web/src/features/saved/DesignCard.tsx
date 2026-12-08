@@ -1,3 +1,4 @@
+import { formatDate } from "../../i18n/define";
 import { useT } from "../../i18n/locale";
 import { useObjectUrl } from "../../lib/useObjectUrl";
 import { Button, CodeImage, Menu, type MenuItem } from "../../ui";
@@ -15,9 +16,7 @@ interface DesignCardProps {
 export function DesignCard({ saved, onOpen, onAction }: DesignCardProps) {
   const t = useT();
   const src = useObjectUrl(saved.thumbnail || undefined);
-  const date = new Intl.DateTimeFormat(t.locale === "es" ? "es-PE" : "en", {
-    dateStyle: "medium",
-  }).format(saved.updatedAt);
+  const date = formatDate(t.locale, saved.updatedAt, { dateStyle: "medium" });
   const items: readonly MenuItem<CardAction>[] = [
     { id: "rename", label: t(messages.keys.rename), icon: "pencil" },
     { id: "duplicate", label: t(messages.keys.duplicate), icon: "copy" },
@@ -41,6 +40,9 @@ export function DesignCard({ saved, onOpen, onAction }: DesignCardProps) {
       <div className="saved-card__meta">
         <h2 className="saved-card__name">{saved.name}</h2>
         <p className="saved-card__date">{t(messages.keys.updated, { date })}</p>
+        <p className="saved-card__badge">
+          {t(saved.content ? messages.keys.withContentBadge : messages.keys.styleOnlyBadge)}
+        </p>
       </div>
       <div className="saved-card__actions">
         <Button onClick={onOpen}>{t(messages.keys.open)}</Button>

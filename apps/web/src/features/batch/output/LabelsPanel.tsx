@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { download } from "../../../export/deliver";
 import { useT } from "../../../i18n/locale";
 import { Notice, SegmentedControl, Slider } from "../../../ui";
-import { download } from "../../create/export/deliver";
 import messages from "../messages";
 import type { BatchRow } from "../rows/analyze";
 import { rowList } from "../rows/describe";
@@ -69,13 +69,17 @@ export function LabelsPanel({
         onValueChange={setPaper}
       />
       <Slider
-        label={t(messages.keys.labelSize)}
+        label={t(
+          current.design.frame.style === "none"
+            ? messages.keys.labelSize
+            : messages.keys.labelSizeFramed,
+        )}
         min={MIN_CODE_MM}
         max={MAX_CODE_MM}
         step={5}
         value={codeMm}
         onValueChange={setCodeMm}
-        format={(mm) => `${mm} mm`}
+        format={(mm) => `${mm}\u00a0mm`}
       />
       {layout ? (
         <p className="batch-muted">

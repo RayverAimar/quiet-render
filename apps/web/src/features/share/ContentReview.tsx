@@ -1,12 +1,12 @@
 import { useMemo } from "react";
+import { buildContent, hasDanger, visibleFields } from "../../content/build";
+import { IssueList } from "../../content/IssueList";
+import { CONTENT } from "../../content/registry";
+import { WarningList } from "../../content/WarningList";
 import { useQr } from "../../engine/useQr";
 import { useT } from "../../i18n/locale";
 import { useObjectUrl } from "../../lib/useObjectUrl";
 import { ActionGroup, Button, CodeImage, Notice } from "../../ui";
-import { buildContent, hasDanger, visibleFields } from "../create/content/build";
-import { IssueList } from "../create/content/IssueList";
-import { CONTENT } from "../create/content/registry";
-import { WarningList } from "../create/content/WarningList";
 import { RevealedText } from "../read/RevealedText";
 import messages from "./messages";
 import { openShared } from "./open";

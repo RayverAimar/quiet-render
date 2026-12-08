@@ -11,7 +11,12 @@ export type ScanCheck =
   | { readonly status: "idle" }
   | { readonly status: "failed" }
   | { readonly status: "too_long" }
-  | { readonly status: "checking"; readonly progress: CheckProgressUpdate | undefined }
+  | {
+      readonly status: "checking";
+      readonly progress: CheckProgressUpdate | undefined;
+      /** The last finished report, held while the new one runs so the verdict does not blink. */
+      readonly previous: CheckReport | undefined;
+    }
   | { readonly status: "done"; readonly report: CheckReport };
 
 interface ScanCheckOptions {
@@ -82,8 +87,10 @@ function checkAt(
   switch (task.status) {
     case "idle":
       return IDLE;
-    case "pending":
-      return { status: "checking", progress };
+    case "pending": {
+      const previous = task.previous?.[n];
+      return { status: "checking", progress, previous: previous?.ok ? previous.report : undefined };
+    }
     case "failed":
       return { status: "failed" };
     case "done": {

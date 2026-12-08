@@ -1,18 +1,18 @@
 import type { CheckReport } from "@quiet-render/check";
 import type { Design } from "@quiet-render/render";
+import { type OutputSettings, pixelSize, purposeOf, widthMm } from "../../../design/output";
+import { type ExportGate, exportGate } from "../../../design/verdict";
 import { checker, engine } from "../../../engine/clients";
 import type { LogoImage } from "../../../engine/protocol";
-import { type OutputSettings, pixelSize, purposeOf, widthMm } from "../editor/output";
-import { type ExportGate, exportGate } from "../preview/verdict";
-import { fileStem } from "./fileName";
+import { fileStem, sizeSuffix } from "../../../export/fileName";
+import { rasterizeSvg } from "../../../export/raster";
+import { withPrintSize } from "../../../export/svgSize";
+import { codeSideMm } from "./measure";
 import { svgToPdf } from "./pdf";
-import { rasterizeSvg } from "./raster";
-import { withPrintSize } from "./svgSize";
 
 export type ExportFormat = "png" | "svg" | "pdf";
 
 export interface ExportSource {
-  /** The payload to encode. */
   readonly text: string;
   /** What the file is named after. */
   readonly title: string;
@@ -60,7 +60,7 @@ export async function produce(
   const checked = await checker.call({
     ...request,
     image: raster.image,
-    ...(purpose === "print" && { printSideMm: (mm * info.symbolModules) / info.widthModules }),
+    printSideMm: codeSideMm(output, info),
   });
   if (!checked.ok) throw new Error("The content does not fit in a QR code");
   const gate = exportGate(checked.report.verdict);
@@ -68,7 +68,7 @@ export async function produce(
     throw new ExportGateError(gate, checked.report);
   }
 
-  const name = `${fileStem(source.title)}.${format}`;
+  const name = `${fileStem(source.title)}-${sizeSuffix(output)}.${format}`;
   if (format === "svg") {
     const file = purpose === "print" ? withPrintSize(svg, mm, mm / info.aspect) : svg;
     return { blob: new Blob([file], { type: "image/svg+xml" }), name };

@@ -23,9 +23,9 @@
 }
 
 .ui-switch__input {
-  --w: 2.5rem;
-  --h: 1.5rem;
-  --pad: 2px;
+  --w: 2.625rem;
+  --h: 1.625rem;
+  --pad: 3px;
 
   appearance: none;
   position: relative;
@@ -47,12 +47,13 @@
   width: calc(var(--h) - 2 * var(--pad));
   height: calc(var(--h) - 2 * var(--pad));
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--switch-thumb);
+  box-shadow: var(--shadow-lift);
   transition: translate var(--dur) var(--ease);
 }
 
 .ui-switch__input:checked {
-  background: var(--primary);
+  background: var(--accent);
 }
 
 .ui-switch__input:checked::before {

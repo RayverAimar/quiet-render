@@ -19,7 +19,7 @@ export function Chip({ pressed, icon, type = "button", className, children, ...r
   );
 }
 
-/** One choice among several, in a row that scrolls sideways instead of wrapping. */
+/** One choice among several, as pills that wrap. */
 export function ChipGroup<T extends string>(props: RadioOptionsProps<T>) {
   return <RadioOptions {...props} block="ui-chips" />;
 }

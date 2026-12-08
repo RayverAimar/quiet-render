@@ -15,11 +15,15 @@ export function RenameDialog({ name, onRename, onClose }: RenameDialogProps) {
   const t = useT();
   const formId = useId();
   const [value, setValue] = useState(name);
+  const [tried, setTried] = useState(false);
   const cleaned = cleanName(value);
 
   function submit(event: FormEvent): void {
     event.preventDefault();
-    if (!cleaned) return;
+    if (!cleaned) {
+      setTried(true);
+      return;
+    }
     onRename(cleaned);
     onClose();
   }
@@ -33,9 +37,9 @@ export function RenameDialog({ name, onRename, onClose }: RenameDialogProps) {
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            {t(messages.keys.cancel)}
+            {t(app.keys.cancel)}
           </Button>
-          <Button variant="primary" type="submit" form={formId} disabled={!cleaned}>
+          <Button variant="primary" type="submit" form={formId}>
             {t(messages.keys.confirmRename)}
           </Button>
         </>
@@ -45,7 +49,11 @@ export function RenameDialog({ name, onRename, onClose }: RenameDialogProps) {
         <TextField
           label={t(messages.keys.nameLabel)}
           value={value}
-          onValueChange={setValue}
+          onValueChange={(next) => {
+            setValue(next);
+            setTried(false);
+          }}
+          error={tried && !cleaned ? t(messages.keys.nameRequired) : undefined}
           maxLength={MAX_NAME_LENGTH}
           autoComplete="off"
           data-autofocus

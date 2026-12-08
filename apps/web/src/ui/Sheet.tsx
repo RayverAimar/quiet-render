@@ -3,7 +3,15 @@ import { OverlayFrame, type OverlayProps } from "./Dialog";
 import "./Sheet.css";
 
 /** Modal sheet that rises from the bottom edge; the phone counterpart of `SidePanel`. */
-export function Sheet(props: OverlayProps & { readonly fill?: boolean }) {
+export function Sheet(
+  props: OverlayProps & {
+    readonly fill?: boolean;
+    readonly peek?: ReactNode;
+    readonly tools?: ReactNode;
+    /** Kept in reach below the scrolling body, e.g. the one action the sheet is for. */
+    readonly actions?: ReactNode;
+  },
+) {
   return <OverlayFrame {...props} variant="sheet" />;
 }
 

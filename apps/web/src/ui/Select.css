@@ -1,19 +1,24 @@
 .ui-select {
-  position: relative;
-  display: block;
-}
-
-.ui-select__control {
-  appearance: none;
-  padding-inline-end: var(--sp-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  text-align: start;
   cursor: pointer;
 }
 
+.ui-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ui-select__chevron {
-  position: absolute;
-  top: 50%;
-  right: var(--sp-3);
-  translate: 0 -50%;
+  flex: none;
   color: var(--muted);
-  pointer-events: none;
+  transition: rotate var(--dur-fast) var(--ease);
+}
+
+.ui-select[aria-expanded="true"] .ui-select__chevron {
+  rotate: 180deg;
 }

@@ -1,14 +1,15 @@
-import { encodeOptionsFor } from "@quiet-render/render";
+import { encodeOptionsFor, fallbackEcl } from "@quiet-render/render";
 import { type ReactNode, useId, useMemo, useState } from "react";
+import { purposeOf } from "../../design/output";
 import { useT } from "../../i18n/locale";
 import { app } from "../../i18n/messages/app";
 import { Notice, Page } from "../../ui";
-import { purposeOf } from "../create/editor/output";
+import { looksLikeHeader } from "./csv/header";
 import { type Dataset, type Table, toTable } from "./csv/parse";
 import { DesignStep } from "./DesignStep";
+import { type DesignHandle, useBatchDesign } from "./hooks/useBatchDesign";
 import { useBatchRows } from "./hooks/useBatchRows";
 import { useCsvRecords } from "./hooks/useCsvRecords";
-import { useCurrentDesign } from "./hooks/useCurrentDesign";
 import { useMapping } from "./hooks/useMapping";
 import { useSampleChecks } from "./hooks/useSampleChecks";
 import { MappingStep } from "./MappingStep";
@@ -63,21 +64,22 @@ function NextSteps() {
 const NO_ROWS: readonly BatchRow[] = [];
 
 interface WorkspaceProps {
+  readonly design: DesignHandle;
   readonly dataset: Dataset;
   readonly table: Table;
   readonly source: ReactNode;
 }
 
-function Workspace({ dataset, table, source }: WorkspaceProps) {
-  const current = useCurrentDesign();
+function Workspace({ design: { current, apply }, dataset, table, source }: WorkspaceProps) {
   const editor = useMapping(table, dataset);
   const { mapping } = editor;
   const [format, setFormat] = useState<ZipFormat>("png");
   const purpose = purposeOf(current.output);
-  const encodeOptions = useMemo(
-    () => encodeOptionsFor(current.design, purpose),
-    [current, purpose],
-  );
+  const encodeOptions = useMemo(() => {
+    const options = encodeOptionsFor(current.design, purpose);
+    const ecl = fallbackEcl(current.design);
+    return ecl ? { ...options, ecl } : options;
+  }, [current, purpose]);
   const analysis = useBatchRows(table, mapping, encodeOptions);
   const waiting =
     mapping.source.mode === "template" && !templateReady(mapping.source.template, table.columns);
@@ -124,7 +126,13 @@ function Workspace({ dataset, table, source }: WorkspaceProps) {
         )}
         {(waiting || analysis.rows) && (
           <>
-            <DesignStep current={current} purpose={purpose} checks={checks} gate={gate} />
+            <DesignStep
+              current={current}
+              purpose={purpose}
+              checks={checks}
+              gate={gate}
+              onApply={apply}
+            />
             <OutputStep
               ready={ready}
               skipped={rows.length - ready.length}
@@ -147,9 +155,12 @@ function Workspace({ dataset, table, source }: WorkspaceProps) {
 export default function BatchPage() {
   const t = useT();
   const csv = useCsvRecords();
-  const [hasHeader, setHasHeader] = useState(true);
+  const design = useBatchDesign();
   const { state } = csv;
   const records = state.status === "ready" ? state.records : undefined;
+  const [choice, setChoice] = useState<{ records: unknown; hasHeader: boolean }>();
+  const hasHeader =
+    choice && choice.records === records ? choice.hasHeader : looksLikeHeader(records ?? []);
   const dataset = useMemo(() => records && { records, hasHeader }, [records, hasHeader]);
   const table = useMemo(
     () => dataset && toTable(dataset, (n) => t(messages.keys.columnName, { n })),
@@ -158,15 +169,16 @@ export default function BatchPage() {
   const source = (
     <SourceStep
       csv={csv}
+      current={design.current}
       rowCount={table?.rows.length}
       hasHeader={hasHeader}
-      onHasHeaderChange={setHasHeader}
+      onHasHeaderChange={(on) => setChoice({ records, hasHeader: on })}
     />
   );
   return (
     <Page title={t(route.keys.title)} lead={t(messages.keys.lead)}>
-      {dataset && table ? (
-        <Workspace dataset={dataset} table={table} source={source} />
+      {dataset && table && table.rows.length > 0 ? (
+        <Workspace design={design} dataset={dataset} table={table} source={source} />
       ) : (
         <div className="batch batch--split">
           <div className="batch__column">

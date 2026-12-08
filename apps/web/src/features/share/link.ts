@@ -4,6 +4,8 @@ import { parseShared, type SharedDesign, serializeShared } from "./shared";
 
 // A design with content and a 4 KB logo stays far below both.
 export const MAX_FRAGMENT_CHARS = 16_000;
+/** Some chat and mail apps cut links longer than this. */
+const LONG_LINK_CHARS = 5000;
 const MAX_JSON_BYTES = 64 * 1024;
 
 export type ReadLinkResult =
@@ -35,4 +37,8 @@ export function shareUrl(encoded: string, base: string = location.href): string 
   const url = new URL(base);
   url.hash = "";
   return `${url.href}${SHARE_PREFIX}${encoded}`;
+}
+
+export function isLongLink(link: string): boolean {
+  return link.length >= LONG_LINK_CHARS;
 }

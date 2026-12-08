@@ -1,11 +1,16 @@
 .ui-tabs__list {
   display: flex;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   overflow-x: auto;
-  border-bottom: 1px solid var(--border);
+  /* Room for the focus ring, which the scroller would clip. */
+  margin: -4px;
+  padding: 4px;
   scrollbar-width: none;
-  /* Keeps a revealed tab clear of the edge fade. */
   scroll-padding-inline: var(--sp-8);
+}
+
+.ui-tabs__list::-webkit-scrollbar {
+  display: none;
 }
 
 .ui-tabs__list[data-overflow="end"] {
@@ -27,50 +32,47 @@
 }
 
 .ui-tabs__tab {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: var(--sp-2);
   min-height: var(--control-h);
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-4);
   border: 0;
-  /* The 2px underline sits on the list's rule. */
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  background: transparent;
-  color: var(--muted);
+  border-radius: var(--radius-pill);
+  background: var(--active);
+  color: var(--text);
   font-size: var(--fs-md);
   font-weight: 500;
   white-space: nowrap;
-  transition-property: color, border-color;
+  transition-property: background-color, color;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease);
 }
 
 @media (hover: hover) {
   .ui-tabs__tab:hover {
-    color: var(--text);
+    background: var(--active-strong);
   }
 }
 
 .ui-tabs__tab[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.ui-tabs__tab:focus-visible {
-  outline-offset: -2px;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .ui-tabs__panel {
   padding-top: var(--sp-5);
 }
 
-/* Forced colors paint transparent borders, so only the selected tab keeps one. */
 @media (forced-colors: active) {
   .ui-tabs__tab {
-    border-bottom-color: Canvas;
+    border: 1px solid ButtonText;
   }
 
   .ui-tabs__tab[aria-selected="true"] {
-    border-bottom-color: Highlight;
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
   }
 }

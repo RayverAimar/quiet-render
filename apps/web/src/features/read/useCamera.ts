@@ -32,7 +32,7 @@ export function cameraSupported(): boolean {
 }
 
 /** The rear camera, read a frame at a time until a code turns up; it never outlives the page. */
-export function useCamera(onText: (text: string) => void): Camera {
+export function useCamera(onText: (texts: readonly string[]) => void): Camera {
   const [status, setStatus] = useState<CameraStatus>("off");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const session = useRef<{ stream?: MediaStream; controller: AbortController } | undefined>(
@@ -53,15 +53,22 @@ export function useCamera(onText: (text: string) => void): Camera {
       while (!signal.aborted) {
         await new Promise((resolve) => setTimeout(resolve, FRAME_INTERVAL_MS));
         if (signal.aborted || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue;
+        // Some browsers report a ready video before its first frame has a size.
+        if (video.videoWidth === 0 || video.videoHeight === 0) continue;
         const scale = Math.min(1, FRAME_WIDTH / video.videoWidth);
         const bitmap = await createImageBitmap(video, {
           resizeWidth: Math.round(video.videoWidth * scale),
           resizeHeight: Math.round(video.videoHeight * scale),
-        });
-        const text = await decodeBitmap(bitmap, signal).catch(() => null);
-        if (text !== null && !signal.aborted) {
+        }).catch(() => undefined);
+        if (!bitmap) continue;
+        if (signal.aborted) {
+          bitmap.close();
+          break;
+        }
+        const texts = await decodeBitmap(bitmap, signal).catch(() => []);
+        if (texts.length > 0 && !signal.aborted) {
           stop();
-          onText(text);
+          onText(texts);
         }
       }
     },

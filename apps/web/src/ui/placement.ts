@@ -9,15 +9,18 @@ export interface Box {
 
 export interface Placement {
   readonly side: Side;
-  /** Horizontal offset from the end-aligned position that keeps the box on screen. */
+  /** Horizontal offset from the aligned position that keeps the box on screen. */
   readonly shift: number;
 }
+
+/** Which edge of the anchor the box lines up with: menus hang from the end, lists from the start. */
+export type Align = "start" | "end";
 
 const MARGIN = 8;
 const GAP = 4;
 
 /**
- * Where a box of `width` × `height` anchored to the end edge of `anchor` fits inside `bounds`:
+ * Where a box of `width` × `height` anchored to an edge of `anchor` fits inside `bounds`:
  * the preferred side when it has room, the other one when only that does.
  */
 export function place(
@@ -26,6 +29,7 @@ export function place(
   height: number,
   preferred: Side,
   bounds: Box,
+  align: Align = "end",
 ): Placement {
   const room: Record<Side, number> = {
     bottom: bounds.bottom - anchor.bottom - GAP - MARGIN,
@@ -36,7 +40,7 @@ export function place(
     room[preferred] >= height || (room[other] < height && room[preferred] >= room[other])
       ? preferred
       : other;
-  const left = anchor.right - width;
+  const left = align === "end" ? anchor.right - width : anchor.left;
   const min = bounds.left + MARGIN - left;
   const max = bounds.right - MARGIN - width - left;
   const shift = Math.max(min, Math.min(0, max));

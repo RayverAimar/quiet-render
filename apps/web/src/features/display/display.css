@@ -1,9 +1,4 @@
-/* Fixed colours, not theme tokens: the camera needs the same white plate in light and dark. */
 .display {
-  --display-ground: #000;
-  --display-plate: #fff;
-  --display-ink: #d4d4d8;
-
   position: fixed;
   inset: 0;
   display: none;

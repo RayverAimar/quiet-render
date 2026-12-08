@@ -1,6 +1,6 @@
 .ui-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
   gap: var(--sp-2);
 }
 
@@ -13,19 +13,19 @@
 .ui-tiles__face {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: var(--sp-2);
   height: 100%;
-  padding: var(--sp-3) var(--sp-1) var(--sp-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--fs-xs);
+  padding: var(--sp-3) var(--sp-2) var(--sp-2);
+  border-radius: var(--radius-tile);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-sm);
   font-weight: 500;
   line-height: 1.25;
   text-align: center;
   user-select: none;
-  transition-property: scale, background-color, border-color, color;
+  transition-property: scale, background-color, box-shadow;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease);
 }
@@ -40,21 +40,18 @@
 
 @media (hover: hover) {
   .ui-tiles__item:hover .ui-tiles__face {
-    background: var(--raised);
-    color: var(--text);
+    background: var(--active);
   }
 }
 
 .ui-tiles__item input:checked + .ui-tiles__face {
-  border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary);
-  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--accent);
   font-weight: 600;
 }
 
 .ui-tiles__item input:focus-visible + .ui-tiles__face {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 @media (forced-colors: active) {

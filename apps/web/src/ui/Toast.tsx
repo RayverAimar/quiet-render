@@ -1,7 +1,17 @@
-import { type FocusEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { createStore, useStore } from "../lib/store";
 import { Button } from "./Button";
 import { enqueue, leavePage } from "./toastQueue";
+import { useModalHost } from "./useModalHost";
 import "./Toast.css";
 
 interface ToastAction {
@@ -26,7 +36,8 @@ interface ToastEntry extends ToastOptions {
   readonly id: number;
 }
 
-const DURATION_MS = 5000;
+const DURATION_MS = 6000;
+const ACTION_DURATION_MS = 8000;
 const UNDO_DURATION_MS = 12000;
 const JUMP_KEY = "F8";
 
@@ -75,7 +86,7 @@ function ToastItem({ entry }: { readonly entry: ToastEntry }) {
   }
 
   useCountdown(
-    sticky ? null : undoable ? UNDO_DURATION_MS : DURATION_MS,
+    sticky ? null : undoable ? UNDO_DURATION_MS : action ? ACTION_DURATION_MS : DURATION_MS,
     !hovered && !focused,
     close,
   );
@@ -91,7 +102,10 @@ function ToastItem({ entry }: { readonly entry: ToastEntry }) {
   }
 
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.key === "Escape" && !sticky) close();
+    if (event.key !== "Escape" || sticky) return;
+    // Inside a modal, the same press would also close the dialog.
+    event.preventDefault();
+    close();
   }
 
   return (
@@ -108,14 +122,14 @@ function ToastItem({ entry }: { readonly entry: ToastEntry }) {
       {(action || entry.dismissLabel) && (
         <div className="ui-toast__actions">
           {entry.dismissLabel && (
-            <Button variant="ghost" size="sm" className="ui-toast__button" onClick={close}>
+            <Button variant="ghost" size="sm" onClick={close}>
               {entry.dismissLabel}
             </Button>
           )}
           {action && (
             <Button
               size="sm"
-              className="ui-toast__button ui-toast__button--main"
+              className="ui-toast__button--main"
               onClick={() => {
                 close();
                 action.run();
@@ -130,6 +144,68 @@ function ToastItem({ entry }: { readonly entry: ToastEntry }) {
   );
 }
 
+const AVOID = "[data-toast-avoid]";
+
+function overlaps(a: DOMRect, b: DOMRect): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** What the person is working on right now: marked prompts and panels, and the focused control. */
+function busyBoxes(): DOMRect[] {
+  const busy = [...document.querySelectorAll(AVOID)];
+  const active = document.activeElement;
+  if (active && active !== document.body && !active.closest(".ui-toaster"))
+    busy.push(active.closest(".ui-field") ?? active);
+  return busy.map((element) => element.getBoundingClientRect());
+}
+
+/**
+ * Toasts sit at the bottom unless they would cover something marked `data-toast-avoid` or the
+ * focused control; then they move to the top, if that is clear. Over a modal they always stay at
+ * the bottom: the page behind it is not what is being worked on.
+ */
+function useClearPlace(
+  list: RefObject<HTMLElement | null>,
+  count: number,
+  host: HTMLElement,
+): void {
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element || count === 0) return;
+    if (host !== document.body) {
+      element.setAttribute("data-place", "bottom");
+      return;
+    }
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const busy = busyBoxes();
+      const hits = (): boolean =>
+        [...element.children].some((toast) => {
+          const box = toast.getBoundingClientRect();
+          return busy.some((other) => overlaps(box, other));
+        });
+      element.setAttribute("data-place", "bottom");
+      if (!hits()) return;
+      element.setAttribute("data-place", "top");
+      if (hits()) element.setAttribute("data-place", "bottom");
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
+    addEventListener("scroll", schedule, { passive: true, capture: true });
+    addEventListener("resize", schedule);
+    addEventListener("focusin", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("scroll", schedule, { capture: true });
+      removeEventListener("resize", schedule);
+      removeEventListener("focusin", schedule);
+    };
+  }, [list, count, host]);
+}
+
 interface ToasterProps {
   /** Names the region; mention the F8 shortcut in it. */
   readonly label: string;
@@ -142,6 +218,17 @@ export function Toaster({ label, page }: ToasterProps) {
   const entries = useStore(toasts);
   const list = useRef<HTMLUListElement>(null);
   const shownOn = useRef(page);
+  const host = useModalHost();
+  useClearPlace(list, entries.length, host);
+  const showing = entries.length > 0;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shown again, last, when it appears or moves into another dialog
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element || !showing) return;
+    if (element.matches(":popover-open")) element.hidePopover();
+    element.showPopover();
+  }, [showing, host]);
 
   useEffect(() => {
     if (shownOn.current === page) return;
@@ -161,11 +248,12 @@ export function Toaster({ label, page }: ToasterProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  return (
-    <ul ref={list} className="ui-toaster" aria-live="polite" aria-label={label}>
+  return createPortal(
+    <ul ref={list} className="ui-toaster" popover="manual" aria-live="polite" aria-label={label}>
       {entries.map((entry) => (
         <ToastItem key={entry.id} entry={entry} />
       ))}
-    </ul>
+    </ul>,
+    host,
   );
 }

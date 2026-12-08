@@ -1,42 +1,41 @@
-import type { DesignFacts, LogoFacts, Rgb } from "@quiet-render/check";
+import {
+  type ColorFacts,
+  type DesignFacts,
+  type LogoFacts,
+  parseHex,
+  type Rgb,
+  THRESHOLDS,
+} from "@quiet-render/check";
 import type { QrCode } from "@quiet-render/encoder";
 import {
   type Design,
   type Logo,
-  type LogoGeometry,
-  logoBudget,
+  logoUsage,
   maxLogoRatio,
   type Paint,
+  quietLogoRatio,
 } from "@quiet-render/render";
 
-function rgb(hex: string): Rgb {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return { r: (value >> 16) & 0xff, g: (value >> 8) & 0xff, b: value & 0xff };
-}
-
 function colorsOf(paint: Paint): Rgb[] {
-  return paint.type === "solid" ? [rgb(paint.color)] : paint.stops.map((stop) => rgb(stop.color));
-}
-
-/** The worst block's damaged codewords over its allowance: 1 is exactly at budget. */
-export function logoUsage(qr: QrCode, logo: LogoGeometry): number {
-  return logoBudget(qr, logo).blocks.reduce((worst, block) => {
-    // A block with no allowance is over budget as soon as one codeword is covered.
-    const share = block.allowed === 0 ? block.damaged * 2 : block.damaged / block.allowed;
-    return Math.max(worst, share);
-  }, 0);
+  return paint.type === "solid"
+    ? [parseHex(paint.color)]
+    : paint.stops.map((stop) => parseHex(stop.color));
 }
 
 function logoFacts(qr: QrCode, logo: Logo): LogoFacts {
+  const usage = logoUsage(qr, logo);
   return {
-    usage: logoUsage(qr, logo),
+    usage,
     sizeRatio: logo.sizeRatio,
     maxSizeRatio: maxLogoRatio(qr, logo),
+    ...(usage >= THRESHOLDS.logoWarning && {
+      quietSizeRatio: quietLogoRatio(qr, logo, THRESHOLDS.logoWarning),
+    }),
   };
 }
 
-/** The design in the plain numbers the scan check judges. */
-export function factsFor(design: Design, qr: QrCode, printSideMm?: number): DesignFacts {
+/** The design's paints as the scan check measures their contrast. */
+export function colorFacts(design: Design): ColorFacts {
   const [first, ...rest] = colorsOf(design.foreground);
   if (!first) throw new TypeError("A paint has at least one colour");
   const eyes = [design.eyes.framePaint, design.eyes.pupilPaint].flatMap((paint) =>
@@ -45,7 +44,14 @@ export function factsFor(design: Design, qr: QrCode, printSideMm?: number): Desi
   return {
     foreground: [first, ...rest],
     ...(eyes.length > 0 && { eyes }),
-    background: design.background.type === "solid" ? rgb(design.background.color) : null,
+    background: design.background.type === "solid" ? parseHex(design.background.color) : null,
+  };
+}
+
+/** The design in the plain numbers the scan check judges. */
+export function factsFor(design: Design, qr: QrCode, printSideMm?: number): DesignFacts {
+  return {
+    ...colorFacts(design),
     quietZone: design.quietZone,
     moduleScale: design.modules.scale,
     ecl: qr.ecl,

@@ -15,9 +15,6 @@
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "5.3.0",
-    "@fontsource-variable/instrument-sans": "5.3.0",
-    "@fontsource/dm-mono": "5.3.0",
     "@fontsource/instrument-sans": "5.3.0",
     "@quiet-render/check": "workspace:*",
     "@quiet-render/encoder": "workspace:*",

@@ -1,7 +1,4 @@
-import "@fontsource-variable/bricolage-grotesque/wght.css";
-import "@fontsource-variable/instrument-sans/wght.css";
-import "@fontsource/dm-mono/400.css";
-import "@fontsource/dm-mono/500.css";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import { StrictMode } from "react";

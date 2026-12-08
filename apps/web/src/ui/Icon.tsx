@@ -24,6 +24,7 @@ const PATHS = {
   shield: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   plus: "M12 5v14M5 12h14",
+  search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-4-4",
   pencil: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   refresh: "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4",
   expand: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
@@ -37,7 +38,7 @@ export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 
 interface IconProps {
   readonly name: IconName;
-  /** Side in px. 20 sits beside body text, 16 inside dense controls. */
+  /** Side in px at the default text size; it grows with the root font size. 20 sits beside body text, 16 inside dense controls. */
   readonly size?: number;
   readonly className?: string;
 }
@@ -49,6 +50,7 @@ export function Icon({ name, size = 20, className }: IconProps) {
       className={className}
       width={size}
       height={size}
+      style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

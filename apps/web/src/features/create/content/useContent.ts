@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { buildContent, type Content } from "../../../content/build";
+import { CONTENT } from "../../../content/registry";
+import { rememberStore } from "../../../content/remember";
+import type { ContentSpec, ContentType, Draft } from "../../../content/spec";
+import {
+  CONTENT_KEY,
+  type ContentState,
+  restoreContent,
+  selectType,
+  setField,
+  storableContent,
+} from "../../../content/state";
 import { editorInbox } from "../../../lib/editorInbox";
 import { createStore, readStoredJson, useStore, writeStorage } from "../../../lib/store";
-import { buildContent, type Content } from "./build";
 import { contentFromPayload } from "./fromPayload";
-import { CONTENT } from "./registry";
-import { rememberStore } from "./remember";
-import type { ContentSpec, ContentType, Draft } from "./spec";
-import { CONTENT_KEY, type ContentState, restoreContent, setField, storableContent } from "./state";
 
 // Kept in memory only, so content that is not remembered survives a visit to another page.
 const session = createStore<ContentState | undefined>(undefined);
@@ -56,7 +63,7 @@ export function useContent(): ContentEditor {
     draft,
     content,
     remembered,
-    selectType: useCallback((type) => setState((current) => ({ ...current, type })), []),
+    selectType: useCallback((type) => setState((current) => selectType(current, type)), []),
     setField: useCallback((key, value) => setState((current) => setField(current, key, value)), []),
     replace: setState,
     setRemembered: useCallback((next) => rememberStore.set(next ? "yes" : "no"), []),

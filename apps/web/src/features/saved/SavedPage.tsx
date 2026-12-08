@@ -1,7 +1,8 @@
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { readRememberedContent } from "../../content/remember";
+import { type CurrentDesign, readCurrentDesign } from "../../design/persistence";
 import { useT } from "../../i18n/locale";
 import { ActionGroup, Button, EmptyState, Notice, Page } from "../../ui";
-import { type CurrentDesign, readCurrentDesign, readRememberedContent } from "../share/createState";
 import { ShareDialog } from "../share/ShareDialog";
 import type { SharedContent } from "../share/shared";
 import { type CardAction, DesignCard } from "./DesignCard";
@@ -10,6 +11,7 @@ import { withLogo } from "./library";
 import messages from "./messages";
 import { route } from "./messages/route";
 import { RenameDialog } from "./RenameDialog";
+import { SaveDialog } from "./SaveDialog";
 import { useDesignActions, useLibrary } from "./useLibrary";
 import "./saved.css";
 
@@ -58,6 +60,7 @@ export default function SavedPage() {
   const input = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState<SavedDesign>();
   const [sharing, setSharing] = useState<Sharing>();
+  const [saving, setSaving] = useState<Sharing>();
   const available = library.status !== "unavailable";
   const focusAfterDelete = useFocusAfterDelete(library.status === "ready" ? library.designs : []);
 
@@ -85,12 +88,19 @@ export default function SavedPage() {
           variant="primary"
           icon="plus"
           disabled={!available}
-          onClick={() => actions.save(readCurrentDesign())}
+          onClick={() => setSaving(shareCurrent())}
         >
           {t(messages.keys.saveCurrent)}
         </Button>
         <Button icon="link" onClick={() => setSharing(shareCurrent())}>
           {t(messages.keys.shareCurrent)}
+        </Button>
+        <Button
+          icon="download"
+          disabled={library.status !== "ready" || library.designs.length === 0}
+          onClick={actions.exportLibrary}
+        >
+          {t(messages.keys.exportAll)}
         </Button>
         <Button icon="upload" disabled={!available} onClick={() => input.current?.click()}>
           {t(messages.keys.import)}
@@ -135,6 +145,13 @@ export default function SavedPage() {
           name={renaming.name}
           onRename={(name) => actions.rename(renaming, name)}
           onClose={() => setRenaming(undefined)}
+        />
+      )}
+      {saving && (
+        <SaveDialog
+          source={saving.source}
+          content={saving.content}
+          onClose={() => setSaving(undefined)}
         />
       )}
       {sharing && (

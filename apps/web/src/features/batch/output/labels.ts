@@ -3,6 +3,7 @@ import { engine } from "../../../engine/clients";
 import type { LogoImage } from "../../../engine/protocol";
 import { drawCaption, loadCaptionFonts, registerCaptionFonts } from "./fonts/captions";
 import { cutMarks, SHEET, type SheetLayout } from "./sheet";
+import { uniformDesign } from "./uniform";
 
 interface Label {
   readonly number: number;
@@ -38,7 +39,12 @@ export async function labelsPdf(
     import("svg2pdf.js"),
     request.labels.some((label) => label.caption !== "") ? loadCaptionFonts() : [],
   ]);
-  const { labels, layout, codeMm, design, purpose, logo } = request;
+  const { labels, layout, codeMm, purpose, logo } = request;
+  const design = uniformDesign(
+    labels.map((label) => label.payload),
+    request.design,
+    purpose,
+  );
   const { page, cells } = layout;
   const pdf = new jsPDF({ unit: "mm", format: [page.width, page.height], compress: true });
   registerCaptionFonts(pdf, fonts);

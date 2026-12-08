@@ -1,10 +1,10 @@
 import type { Purpose } from "@quiet-render/render";
 import { useMemo } from "react";
+import { pixelSize } from "../../../design/output";
+import { type ExportGate, exportGate } from "../../../design/verdict";
 import { type ScanCheck, useScanChecks } from "../../../engine/useScanCheck";
-import { pixelSize } from "../../create/editor/output";
-import { type ExportGate, exportGate } from "../../create/preview/verdict";
 import type { Sample } from "../rows/analyze";
-import type { CurrentDesign } from "./useCurrentDesign";
+import type { BatchDesign } from "./useBatchDesign";
 
 export interface SampleCheck {
   readonly sample: Sample;
@@ -16,7 +16,7 @@ const STRICTNESS: Readonly<Record<ExportGate, number>> = { open: 0, confirm: 1, 
 /** The scan check on each sample row, and the strictest export gate among them. */
 export function useSampleChecks(
   samples: readonly Sample[],
-  current: CurrentDesign,
+  current: BatchDesign,
   purpose: Purpose,
 ): { readonly checks: SampleCheck[]; readonly gate: ExportGate } {
   const texts = useMemo(() => samples.map((sample) => sample.row.payload), [samples]);

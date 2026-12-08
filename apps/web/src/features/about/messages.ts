@@ -3,6 +3,9 @@ import { defineMessages } from "../../i18n/define";
 export default defineMessages("about", {
   es: {
     lead: "Qué corre en tu dispositivo y cómo comprobarlo tú mismo.",
+    summaryLocal: "Nada sale de tu dispositivo.",
+    summaryTracking: "Sin rastreo: no hay cuentas ni analítica.",
+    summaryOffline: "Funciona sin internet.",
     localTitle: "Tu contenido no sale de tu dispositivo",
     localBody:
       "Lo que escribes, tus logos y tus diseños se procesan en tu navegador. La app no los envía a ningún servidor ni carga nada de otros sitios: las tipografías y el lector vienen incluidos. No hay cuentas ni analítica.",
@@ -12,7 +15,7 @@ export default defineMessages("about", {
       "En tu navegador, en un proceso aparte para que la pantalla no se trabe, con un codificador QR propio.",
     whereCheck: "Prueba de lectura",
     whereCheckBody: "En tu navegador: el lector viene dentro de la app y no necesita internet.",
-    whereSaved: "Diseños guardados",
+    whereSaved: "Mis diseños",
     whereSavedBody:
       "En el almacenamiento de este navegador. Si borras los datos del sitio, se borran también.",
     whereShare: "Enlaces de diseño",
@@ -52,6 +55,9 @@ export default defineMessages("about", {
   },
   en: {
     lead: "What runs on your device, and how to check it yourself.",
+    summaryLocal: "Nothing leaves your device.",
+    summaryTracking: "No tracking: no accounts, no analytics.",
+    summaryOffline: "Works offline.",
     localTitle: "Your content never leaves your device",
     localBody:
       "What you type, your logos and your designs are processed in your browser. The app sends them to no server and loads nothing from other sites: fonts and scanner are bundled. There are no accounts and no analytics.",
@@ -61,7 +67,7 @@ export default defineMessages("about", {
       "In your browser, in a separate process so the screen never stalls, with our own QR encoder.",
     whereCheck: "Scan check",
     whereCheckBody: "In your browser: the reader comes inside the app and needs no internet.",
-    whereSaved: "Saved designs",
+    whereSaved: "My designs",
     whereSavedBody: "In this browser's storage. Clearing the site's data deletes them too.",
     whereShare: "Design links",
     whereShareBody:

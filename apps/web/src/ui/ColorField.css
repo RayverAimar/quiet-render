@@ -11,11 +11,12 @@
 .ui-color__picker {
   appearance: none;
   flex: none;
-  width: var(--control-h);
-  height: var(--control-h);
+  width: 3.125rem;
+  height: 3.125rem;
   padding: 0;
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius-control);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--control-edge);
   background: transparent;
   cursor: pointer;
   overflow: hidden;
@@ -52,8 +53,8 @@
 }
 
 .ui-color__swatch {
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -68,8 +69,8 @@
 
 .ui-color__swatch--on {
   box-shadow:
-    0 0 0 2px var(--surface),
-    0 0 0 4px var(--primary);
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--accent);
 }
 
 .ui-color__swatch:focus-visible {

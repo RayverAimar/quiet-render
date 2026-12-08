@@ -3,20 +3,31 @@
   display: inline-flex;
 }
 
+.ui-tooltip--block {
+  display: flex;
+}
+
+.ui-tooltip--block > :first-child {
+  flex: 1 1 auto;
+}
+
 .ui-tooltip__bubble {
   position: absolute;
   z-index: var(--z-float);
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--radius-chip);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--radius-pill);
   background: var(--primary);
   color: var(--on-primary);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
+  translate: var(--tooltip-x, 0) 2px;
+  transition-property: opacity, translate;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
 }
 
 .ui-tooltip__bubble--bottom {
@@ -28,8 +39,8 @@
 }
 
 .ui-tooltip__bubble--center {
+  --tooltip-x: -50%;
   left: 50%;
-  translate: -50% 0;
 }
 
 .ui-tooltip__bubble--end {
@@ -38,11 +49,13 @@
 
 .ui-tooltip:has(:focus-visible) .ui-tooltip__bubble {
   opacity: 1;
+  translate: var(--tooltip-x, 0) 0;
 }
 
 @media (hover: hover) {
   .ui-tooltip:hover .ui-tooltip__bubble {
     opacity: 1;
-    transition-delay: 400ms;
+    translate: var(--tooltip-x, 0) 0;
+    transition-delay: var(--delay-tooltip);
   }
 }

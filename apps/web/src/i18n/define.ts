@@ -43,7 +43,7 @@ export function placeholders(template: string): string[] {
   return [...template.matchAll(PLACEHOLDER)].map((match) => match[1] as string).sort();
 }
 
-const INTL_TAG: Readonly<Record<Locale, string>> = { es: "es-PE", en: "en" };
+export const INTL_TAG: Readonly<Record<Locale, string>> = { es: "es-PE", en: "en" };
 
 const numberFormats = new Map<Locale, Intl.NumberFormat>();
 
@@ -58,6 +58,17 @@ export function formatNumber(locale: Locale, value: number): string {
 
 export function formatPercent(locale: Locale, ratio: number): string {
   return new Intl.NumberFormat(INTL_TAG[locale], { style: "percent" }).format(ratio);
+}
+
+/** A date, or the range from `date` to `end`, as the locale writes it. */
+export function formatDate(
+  locale: Locale,
+  date: Date | number,
+  options: Intl.DateTimeFormatOptions,
+  end?: Date,
+): string {
+  const format = new Intl.DateTimeFormat(INTL_TAG[locale], options);
+  return end ? format.formatRange(date, end) : format.format(date);
 }
 
 export function formatList(locale: Locale, items: readonly string[]): string {

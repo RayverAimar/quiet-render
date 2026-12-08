@@ -1,20 +1,43 @@
-import { LOGO_DEFAULTS, LOGO_SHAPES, MIN_LOGO_RATIO } from "@quiet-render/render";
-import { type ChangeEvent, useRef, useState } from "react";
+import {
+  type Design,
+  LOGO_DEFAULTS,
+  LOGO_SHAPES,
+  type LogoShape,
+  MIN_LOGO_RATIO,
+} from "@quiet-render/render";
+import { type ChangeEvent, useDeferredValue, useMemo, useRef, useState } from "react";
+import { registerLogo } from "../../../design/logoAssets";
+import { purposeOf } from "../../../design/output";
+import {
+  LOGO_ACCEPT,
+  LogoFileError,
+  type LogoProblem,
+  processLogo,
+} from "../../../design/processLogo";
 import { formatPercent } from "../../../i18n/define";
 import { useT } from "../../../i18n/locale";
-import { Button, Notice, Slider, Switch, showToast, TileGroup } from "../../../ui";
-import { registerLogo } from "../editor/logoAssets";
-import { purposeOf } from "../editor/output";
+import { Button, Collapse, Notice, Slider, Switch, TileGroup } from "../../../ui";
 import { useSession } from "../editor/session";
 import { useEditor } from "../editor/useEditor";
+import { useUndoToast } from "../editor/useUndoToast";
 import { style as messages } from "../messages/style";
+import { usePreviewOptions } from "../preview/peek";
 import { LOGO_GLYPHS } from "./glyphs";
 import { modulesLabel, SHAPE_LABELS } from "./labels";
 import { fitLogo, makeRoom, placeLogo } from "./logoRoom";
-import { LOGO_ACCEPT, LogoFileError, type LogoProblem, processLogo } from "./processLogo";
+import { Section } from "./Section";
 import { shapeOptions } from "./shapeOptions";
 
 const INITIAL_RATIO = 0.2;
+
+const withLogoShape = (design: Design, shape: LogoShape): Design =>
+  design.logo ? { ...design, logo: { ...design.logo, shape } } : design;
+
+const ROOM_REFUSALS = {
+  "no-content": messages.keys.logoMakeRoomNeedsContent,
+  "at-max": messages.keys.logoRoomAtMax,
+  "no-gain": messages.keys.logoRoomNoGain,
+} as const;
 
 const PROBLEMS = {
   unsupported: messages.keys.logoUnsupported,
@@ -24,10 +47,12 @@ const PROBLEMS = {
 
 function LogoUpload() {
   const t = useT();
-  const { design, output, change, undo, logo } = useEditor();
+  const { design, output, change, logo } = useEditor();
+  const undoToast = useUndoToast();
   const { payload } = useSession();
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<LogoProblem>();
+  const [grownTo, setGrownTo] = useState<number>();
 
   async function onFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
@@ -48,16 +73,9 @@ function LogoUpload() {
       const logo = { sizeRatio: INITIAL_RATIO, clearModules: true, ...LOGO_DEFAULTS, assetId };
       const placed = placeLogo({ ...design, logo }, payload, purpose);
       change(() => placed.design);
+      setGrownTo(placed.grownTo);
       if (placed.grownTo !== undefined) {
-        showToast({
-          message: t(messages.keys.logoRoomAuto, {
-            version: placed.grownTo,
-            size: formatPercent(t.locale, placed.design.logo?.sizeRatio ?? 0),
-          }),
-          action: { label: t(messages.keys.undo), run: undo },
-          undoable: true,
-          key: "logo",
-        });
+        undoToast(t(messages.keys.logoRoomAuto, { version: placed.grownTo }), "logo");
       }
     } catch (error) {
       setProblem(error instanceof LogoFileError ? error.problem : "unreadable");
@@ -97,34 +115,41 @@ function LogoUpload() {
       ) : (
         <p className="style-note">{t(messages.keys.logoHint)}</p>
       )}
+      {design.logo && grownTo !== undefined && design.minVersion === grownTo && (
+        <Notice tone="info">{t(messages.keys.logoRoomAuto, { version: grownTo })}</Notice>
+      )}
     </div>
   );
 }
 
 function LogoControls() {
   const t = useT();
-  const { design, change } = useEditor();
+  const { design, output, change } = useEditor();
+  const undoToast = useUndoToast();
   const { payload, qr } = useSession();
   const { logo } = design;
+  const purpose = purposeOf(output);
+  // Searching a few versions per keystroke of a slider drag would stall it; the answer can lag.
+  const settled = useDeferredValue(design);
+  const room = useMemo(() => makeRoom(settled, payload, purpose), [settled, payload, purpose]);
+  const previewShape = usePreviewOptions(LOGO_SHAPES, (shape) => withLogoShape(design, shape));
   if (!logo) return null;
-  const room = qr.info?.logoRoom;
-  const maxRatio = room?.maxRatio ?? logo.sizeRatio;
+  const budget = qr.info?.logoRoom;
+  const maxRatio = budget?.maxRatio ?? logo.sizeRatio;
   const percent = (ratio: number) => Math.round(ratio * 100);
 
   function grow(): void {
-    const grown = makeRoom(design, payload, maxRatio);
-    if (!grown) {
-      showToast({ message: t(messages.keys.logoRoomNone), key: "logo" });
-      return;
-    }
-    change(() => grown.design);
-    showToast({
-      message: t(messages.keys.logoRoomMade, {
-        version: grown.version,
-        size: formatPercent(t.locale, grown.sizeRatio),
+    if (room.kind !== "grown") return;
+    change(() => room.design);
+    undoToast(
+      t(messages.keys.logoRoomMade, {
+        from: room.from,
+        to: room.to,
+        modules: 17 + 4 * room.to,
+        size: formatPercent(t.locale, room.sizeRatio),
       }),
-      key: "logo",
-    });
+      "logo",
+    );
   }
 
   return (
@@ -152,10 +177,17 @@ function LogoControls() {
         }
       />
       <div className="style-action">
-        <Button icon="plus" onClick={grow} disabled={payload === ""}>
+        <Button
+          icon="plus"
+          onClick={grow}
+          tooltipSide="bottom"
+          disabledReason={room.kind === "grown" ? undefined : t(ROOM_REFUSALS[room.kind])}
+        >
           {t(messages.keys.logoMakeRoom)}
         </Button>
-        <p className="style-note">{t(messages.keys.logoMakeRoomHint)}</p>
+        <p className="style-note">
+          {t(room.kind === "grown" ? messages.keys.logoMakeRoomHint : ROOM_REFUSALS[room.kind])}
+        </p>
       </div>
       <Slider
         label={t(messages.keys.logoPadding)}
@@ -172,16 +204,16 @@ function LogoControls() {
           )
         }
       />
-      <TileGroup
-        label={t(messages.keys.logoShape)}
-        options={shapeOptions(t, LOGO_SHAPES, LOGO_GLYPHS, SHAPE_LABELS)}
-        value={logo.shape}
-        onValueChange={(shape) =>
-          change((current) =>
-            current.logo ? { ...current, logo: { ...current.logo, shape } } : current,
-          )
-        }
-      />
+      <Section title={t(messages.keys.logoShape)}>
+        <TileGroup
+          label={t(messages.keys.logoShape)}
+          className="style-shapes style-shapes--three"
+          options={shapeOptions(t, LOGO_SHAPES, LOGO_GLYPHS, SHAPE_LABELS)}
+          value={logo.shape}
+          onPreview={previewShape}
+          onValueChange={(shape) => change((current) => withLogoShape(current, shape))}
+        />
+      </Section>
       <Switch
         label={t(messages.keys.logoClear)}
         hint={t(messages.keys.logoClearHint)}
@@ -193,7 +225,7 @@ function LogoControls() {
         }
       />
       {design.ecl === "auto" && <Notice tone="info">{t(messages.keys.logoAutoEcl)}</Notice>}
-      {room?.alignmentCovered && (
+      {budget?.alignmentCovered && (
         <Notice tone="caution">{t(messages.keys.logoAlignmentRisk)}</Notice>
       )}
     </>
@@ -201,10 +233,15 @@ function LogoControls() {
 }
 
 export function LogoTab() {
+  const { design } = useEditor();
   return (
     <div className="style-stack">
       <LogoUpload />
-      <LogoControls />
+      <Collapse open={design.logo !== null}>
+        <div className="style-stack">
+          <LogoControls />
+        </div>
+      </Collapse>
     </div>
   );
 }

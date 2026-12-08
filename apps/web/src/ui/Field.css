@@ -12,8 +12,8 @@
 }
 
 .ui-field__label {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: 500;
 }
 
 .ui-field__note {
@@ -28,18 +28,18 @@
 /* Shared by text inputs, text areas and selects. 1rem text keeps iOS from zooming on focus. */
 .ui-input {
   width: 100%;
-  min-height: var(--control-h);
-  padding: 0 var(--sp-3);
+  min-height: 3.125rem;
+  padding: 0 var(--sp-4);
   border: 1px solid var(--control-edge);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
-  font-size: 1rem;
+  font-size: var(--fs-lg);
   transition: border-color var(--dur-fast) var(--ease);
 }
 
 .ui-input::placeholder {
-  color: var(--faint);
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -50,9 +50,9 @@
 }
 
 .ui-input:focus-visible {
-  border-color: var(--accent);
+  border-color: transparent;
   outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline-offset: 0;
 }
 
 .ui-input[aria-invalid="true"] {
@@ -67,10 +67,4 @@
   background: var(--raised);
   color: var(--faint);
   cursor: not-allowed;
-}
-
-@media (min-width: 900px) and (pointer: fine) {
-  .ui-input {
-    font-size: var(--fs-md);
-  }
 }

@@ -1,7 +1,7 @@
 import type { Purpose } from "@quiet-render/render";
 import type { ReactNode } from "react";
-import type { ExportGate } from "../../create/preview/verdict";
-import type { CurrentDesign } from "../hooks/useCurrentDesign";
+import type { ExportGate } from "../../../design/verdict";
+import type { BatchDesign } from "../hooks/useBatchDesign";
 import type { Job } from "../hooks/useJob";
 
 type OutputJob = Job<"zip" | "labels">;
@@ -10,7 +10,7 @@ type OutputJob = Job<"zip" | "labels">;
 export interface OutputPanelProps {
   /** Rows already left out by the preview. */
   readonly skipped: number;
-  readonly current: CurrentDesign;
+  readonly current: BatchDesign;
   readonly purpose: Purpose;
   readonly gate: ExportGate;
   /** The rows are about to change, so nothing may start from them yet. */

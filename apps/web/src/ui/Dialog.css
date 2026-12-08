@@ -41,42 +41,67 @@
 .ui-overlay__surface {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   max-height: inherit;
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
 
 .ui-overlay__header {
+  position: relative;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5);
+  padding: var(--sp-4) var(--sp-3) var(--sp-2) var(--sp-6);
 }
 
 .ui-overlay__title {
-  font-size: var(--fs-lg);
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+}
+
+.ui-overlay__tools {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.ui-overlay__tools .ui-button.ui-button {
+  gap: var(--sp-1);
+  padding-inline: var(--sp-2);
+}
+
+/* Room for a focus ring at either end when a control is scrolled into view. */
+.ui-overlay__body {
+  scroll-padding-block: var(--sp-3);
 }
 
 .ui-overlay__body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sp-2) var(--sp-5) var(--sp-5);
+  padding: var(--sp-2) var(--sp-6) var(--sp-6);
 }
 
 .ui-overlay__actions {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-5) var(--sp-5);
+  padding: var(--sp-3) var(--sp-6) var(--sp-6);
 }
 
 .ui-overlay--dialog {
   inset: 0;
-  width: min(28rem, calc(100vw - 2 * var(--sp-4)));
+  width: min(30rem, calc(100vw - 2 * var(--sp-4)));
   max-height: calc(100dvh - 2 * var(--sp-4));
   margin: auto;
-  translate: 0 8px;
+  translate: 0 var(--rise);
 }
 
 .ui-overlay--dialog .ui-overlay__surface {
@@ -85,15 +110,28 @@
 
 @starting-style {
   .ui-overlay--dialog[open] {
-    translate: 0 8px;
+    translate: 0 var(--rise);
   }
 }
 
 .ui-overlay--sheet {
   inset: auto 0 0;
-  width: 100%;
+  width: min(100%, 42.5rem);
   max-height: min(85dvh, 44rem);
+  margin-inline: auto;
   translate: 0 24px;
+}
+
+.ui-overlay--sheet .ui-overlay__header::before {
+  content: "";
+  position: absolute;
+  top: var(--sp-1-5);
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--active-strong);
+  translate: -50% 0;
 }
 
 .ui-overlay--fill {
@@ -102,10 +140,6 @@
 
 .ui-overlay--fill .ui-overlay__surface {
   height: 100%;
-}
-
-.ui-overlay--fill .ui-overlay__body {
-  flex: 1 1 auto;
 }
 
 .ui-overlay--sheet .ui-overlay__surface {
@@ -117,4 +151,170 @@
   .ui-overlay--sheet[open] {
     translate: 0 24px;
   }
+}
+
+/* The sheet takes the lower part; the top keeps what is being changed in view, never covered. */
+.ui-overlay--peek {
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+}
+
+.ui-overlay--peek[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) min(58dvh, 40rem);
+}
+
+.ui-overlay--peek .ui-overlay__surface {
+  width: min(100%, 42.5rem);
+  height: 100%;
+  margin-inline: auto;
+}
+
+.ui-overlay--peek::backdrop {
+  background: var(--ground);
+}
+
+.ui-overlay__peek {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 42.5rem);
+  min-height: 0;
+  margin-inline: auto;
+  padding: var(--sp-3) var(--page-pad);
+}
+
+/*
+ * The page and the copy of the code above the sheet must never show at once: the ground covers the
+ * page first, then the copy fades in, while the sheet slides up on its own.
+ */
+.ui-overlay--peek,
+.ui-overlay--peek[open] {
+  opacity: 1;
+  translate: none;
+}
+
+.ui-overlay--peek::backdrop {
+  transition-duration: var(--dur-fast);
+}
+
+.ui-overlay--peek .ui-overlay__peek {
+  transition: opacity var(--dur-fast) var(--ease) var(--dur-fast);
+}
+
+.ui-overlay--peek .ui-overlay__surface {
+  transition: translate var(--dur-slow) var(--ease-out);
+}
+
+@starting-style {
+  .ui-overlay--peek[open] {
+    opacity: 1;
+  }
+
+  .ui-overlay--peek[open] .ui-overlay__peek {
+    opacity: 0;
+  }
+
+  .ui-overlay--peek[open] .ui-overlay__surface {
+    translate: 0 100%;
+  }
+}
+
+.ui-overlay--peek:not([open]) .ui-overlay__peek {
+  opacity: 0;
+  transition-duration: var(--dur-exit);
+  transition-delay: 0s;
+}
+
+.ui-overlay--peek:not([open]) .ui-overlay__surface {
+  translate: 0 100%;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease-in);
+}
+
+/* Short windows (`data-short`, see shortWindow.ts): the sheet takes the whole height, chrome shrinks. */
+:root[data-short] .ui-overlay--sheet,
+:root[data-short] .ui-overlay--fill {
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+/* The surface scrolls as one: pinned header, then body and footer together. */
+:root[data-short] .ui-overlay__surface {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: calc(2.25rem + var(--sp-3)) var(--sp-3);
+}
+
+:root[data-short] .ui-overlay--sheet .ui-overlay__surface {
+  border-radius: 0;
+}
+
+:root[data-short] .ui-overlay--sheet .ui-overlay__header::before {
+  display: none;
+}
+
+:root[data-short] .ui-overlay__title {
+  font-size: var(--fs-lg);
+}
+
+:root[data-short] .ui-overlay__body {
+  padding-bottom: var(--sp-3);
+}
+
+:root[data-short] .ui-overlay--dialog {
+  max-height: 100dvh;
+}
+
+:root[data-short] .ui-overlay--peek[open] {
+  grid-template-rows: minmax(0, 22dvh) minmax(0, 1fr);
+}
+
+:root[data-short] .ui-overlay__peek {
+  padding-block: var(--sp-1);
+}
+
+/* Tight windows (large text in a short one) keep only a sliver of the code above the sheet. */
+:root[data-short="tight"] .ui-overlay--peek[open] {
+  grid-template-rows: minmax(0, 15dvh) minmax(0, 1fr);
+}
+
+:root[data-short="tight"] .ui-overlay__peek {
+  padding-block: 2px;
+}
+
+/* With tools beside it, the title gives its room to them; it still names the dialog. */
+:root[data-short="tight"] .ui-overlay__header:has(.ui-overlay__tools) .ui-overlay__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Short windows: the header stays pinned and compact; the footer scrolls with the body instead of holding the bottom. */
+:root[data-short] .ui-overlay__header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-block: var(--sp-1);
+  background: var(--surface);
+}
+
+:root[data-short] .ui-overlay__header .ui-button {
+  min-height: 2.25rem;
+  padding-inline: var(--sp-4);
+  font-size: var(--fs-sm);
+}
+
+:root[data-short] .ui-overlay__body {
+  flex: none;
+  overflow: visible;
+}
+
+:root[data-short] .ui-overlay__actions {
+  padding-block: 0 var(--sp-2);
 }

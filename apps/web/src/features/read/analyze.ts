@@ -1,18 +1,29 @@
 import {
+  actionFindings,
   analyzeUrl,
   checkText,
   type DetectedContent,
   detectContentType,
+  dialsServiceCode,
+  type EventMoment,
+  type HiddenKind,
+  hiddenKindOf,
+  type IssueCode,
+  linksIn,
+  QUIET_URL_CODES,
   type Severity,
+  toUnicodeLabel,
   type Warning,
+  type WarningCode,
+  type WifiSecurity,
+  wifiPasswordSpan,
 } from "@quiet-render/payloads";
 
 export type ContentKind = DetectedContent["type"];
 
-export type HiddenKind = "control" | "bidi_control" | "bidi_mark" | "invisible";
-
 /** A character that can't be seen or that reorders what is shown. */
 export interface HiddenFinding {
+  readonly code: IssueCode | WarningCode;
   readonly kind: HiddenKind;
   readonly codePoint: string;
   readonly severity: Severity;
@@ -22,36 +33,61 @@ export interface Link {
   /** What the browser would open, after normalization. */
   readonly href: string;
   readonly host: string;
+  /** The host as its letters read, `xn--` labels decoded. */
+  readonly displayHost: string;
   readonly findings: readonly Warning[];
 }
 
+/** Where in the text a secret sits, such as a WiFi password, to be shown masked. */
+export interface Secret {
+  readonly at: number;
+  readonly length: number;
+}
+
+/** The facts that matter in content with fields, so they need not be read out of raw text. */
+export type Summary =
+  | {
+      readonly kind: "wifi";
+      readonly network: string;
+      readonly security: WifiSecurity;
+      readonly password: string | undefined;
+      readonly hidden: boolean;
+    }
+  | {
+      readonly kind: "event";
+      readonly title: string;
+      readonly start: EventMoment;
+      readonly end: EventMoment | undefined;
+      readonly allDay: boolean;
+      /** Times written in UTC, to be shown in this device's zone; otherwise wall-clock. */
+      readonly utc: boolean;
+      readonly location: string | undefined;
+    }
+  | {
+      readonly kind: "vcard";
+      readonly name: string;
+      readonly organization: string | undefined;
+      readonly phones: readonly string[];
+      readonly emails: readonly string[];
+    };
+
 export type Analysis =
-  | { readonly kind: "payment" }
+  /** `link`: a payment request link (bitcoin:, upi://pay…) rather than a merchant QR. */
+  | { readonly kind: "payment"; readonly link: boolean }
   | {
       readonly kind: Exclude<ContentKind, "payment">;
       readonly text: string;
       readonly link: Link | undefined;
       /** Links carried inside other content (a contact's website, an event description). */
       readonly embedded: readonly Link[];
+      /** What the whole text would do as an address that is not a web page: javascript:, ftp://… */
+      readonly opens: readonly Warning[];
       readonly hidden: readonly HiddenFinding[];
+      readonly secret: Secret | undefined;
+      readonly summary: Summary | undefined;
     };
 
 export type Level = "clear" | "caution" | "danger";
-
-const HIDDEN_CODES: Readonly<Record<string, HiddenKind>> = {
-  "text.control_character": "control",
-  "text.bidi_control": "bidi_control",
-  "text.bidi_mark": "bidi_mark",
-  "text.invisible_character": "invisible",
-};
-
-// Hidden characters are reported once, with their code point, by the text check.
-const SKIPPED_URL_CODES = new Set([
-  "url.scheme_added",
-  "url.reencoded",
-  "url.invisible_characters",
-  "url.bidi_control",
-]);
 
 const LINK_KINDS = new Set<ContentKind>(["url", "whatsapp"]);
 
@@ -65,9 +101,9 @@ function hiddenIn(text: string): HiddenFinding[] {
     })),
     ...warnings,
   ].flatMap(({ code, params, severity }) => {
-    const kind = HIDDEN_CODES[code];
+    const kind = hiddenKindOf(code);
     const { codePoint = "" } = params ?? {};
-    return kind ? [{ kind, codePoint: String(codePoint), severity }] : [];
+    return kind ? [{ code, kind, codePoint: String(codePoint), severity }] : [];
   });
 }
 
@@ -80,20 +116,17 @@ function toLink(raw: string, webOnly: boolean): Link | undefined {
   return {
     href: url.href,
     host: url.host || url.href,
-    findings: findings.filter((finding) => !SKIPPED_URL_CODES.has(finding.code)),
+    displayHost: url.host.split(".").map(toUnicodeLabel).join(".") || url.href,
+    findings: findings.filter((finding) => !QUIET_URL_CODES.has(finding.code)),
   };
 }
 
-// Phones turn these into tappable links inside contacts, events, messages and plain text.
-const URL_IN_TEXT = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/giu;
-const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"»]+$/u;
+function secretIn(kind: ContentKind, text: string): Secret | undefined {
+  return kind === "wifi" ? wifiPasswordSpan(text) : undefined;
+}
 
 function urlsIn(...texts: readonly (string | undefined)[]): string[] {
-  return texts.flatMap((text) =>
-    [...(text ?? "").matchAll(URL_IN_TEXT)].map(([match]) =>
-      match.replace(TRAILING_PUNCTUATION, ""),
-    ),
-  );
+  return texts.flatMap((text) => linksIn(text ?? ""));
 }
 
 function carriedUrls(detected: DetectedContent): string[] {
@@ -124,23 +157,72 @@ function embeddedIn(detected: DetectedContent): Link[] {
   return [...links.values()];
 }
 
+function summaryOf(detected: DetectedContent): Summary | undefined {
+  switch (detected.type) {
+    case "wifi": {
+      const { ssid, security, password, hidden = false } = detected.input;
+      return { kind: "wifi", network: ssid, security, password, hidden };
+    }
+    case "event": {
+      const { title, start, end, allDay = false, utcOffsetMinutes, location } = detected.input;
+      const utc = utcOffsetMinutes !== undefined;
+      return { kind: "event", title, start, end, allDay, utc, location };
+    }
+    case "vcard": {
+      const {
+        formattedName,
+        firstName,
+        lastName,
+        organization,
+        phones = [],
+        emails = [],
+      } = detected.input;
+      return {
+        kind: "vcard",
+        name: formattedName?.trim() || [firstName, lastName].filter(Boolean).join(" "),
+        organization,
+        phones: phones.map((phone) => phone.number),
+        emails: emails.map((email) => email.address),
+      };
+    }
+    default:
+      return undefined;
+  }
+}
+
 /** What a decoded payload does and what in it deserves a second look. Never touches the network. */
 export function analyzePayload(text: string): Analysis {
   const detected = detectContentType(text);
-  if (detected.type === "payment") return { kind: "payment" };
+  if (detected.type === "payment") {
+    return { kind: "payment", link: detected.detection.reason.startsWith("payment_link") };
+  }
+  const link = LINK_KINDS.has(detected.type) ? toLink(text, true) : undefined;
+  // `tel:*21*…#` is no number the phone codec accepts, but it still dials.
+  const dials = detected.type === "text" && dialsServiceCode(text);
   return {
-    kind: detected.type,
+    kind: dials ? "phone" : detected.type,
     text,
-    link: LINK_KINDS.has(detected.type) ? toLink(text, true) : undefined,
+    link,
     embedded: embeddedIn(detected),
+    opens: link ? [] : actionFindings("payload", text),
     hidden: hiddenIn(text),
+    secret: secretIn(detected.type, text),
+    summary: summaryOf(detected),
   };
+}
+
+/** Whether the content leads anywhere, so "check where it leads" means something. */
+export function leadsSomewhere(analysis: Analysis): boolean {
+  return (
+    analysis.kind !== "payment" && (analysis.link !== undefined || analysis.embedded.length > 0)
+  );
 }
 
 export function levelOf(analysis: Analysis): Level {
   if (analysis.kind === "payment") return "danger";
   const severities = [
     ...analysis.hidden.map((finding) => finding.severity),
+    ...analysis.opens.map((finding) => finding.severity),
     ...[analysis.link, ...analysis.embedded].flatMap((link) =>
       (link?.findings ?? []).map((finding) => finding.severity),
     ),
@@ -149,55 +231,7 @@ export function levelOf(analysis: Analysis): Level {
   return severities.includes("warn") ? "caution" : "clear";
 }
 
-/** A run of text or one hidden character; `at` is its offset in the text. */
-export type Piece =
-  | { readonly at: number; readonly text: string }
-  | { readonly at: number; readonly codePoint: string };
-
-// Bidi controls and marks, zero-width characters and fillers, controls other than tab and newlines.
-const HIDDEN_RANGES: readonly (readonly [number, number])[] = [
-  [0x00, 0x08],
-  [0x0b, 0x0c],
-  [0x0e, 0x1f],
-  [0x7f, 0x9f],
-  [0xad, 0xad],
-  [0x34f, 0x34f],
-  [0x61c, 0x61c],
-  [0x115f, 0x1160],
-  [0x17b4, 0x17b5],
-  [0x180e, 0x180e],
-  [0x200b, 0x200b],
-  [0x200e, 0x200f],
-  [0x202a, 0x202e],
-  [0x2060, 0x2064],
-  [0x2066, 0x2069],
-  [0x3164, 0x3164],
-  [0xfeff, 0xfeff],
-  [0xffa0, 0xffa0],
-];
-
-function isHidden(cp: number): boolean {
-  return HIDDEN_RANGES.some(([from, to]) => cp >= from && cp <= to);
-}
-
-function codePointLabel(cp: number): string {
-  return `U+${cp.toString(16).toUpperCase().padStart(4, "0")}`;
-}
-
-/** The text with every hidden character split out, so it can be shown as a visible marker. */
-export function revealHidden(text: string): Piece[] {
-  const pieces: Piece[] = [];
-  let runStart = 0;
-  let at = 0;
-  for (const char of text) {
-    const cp = char.codePointAt(0) ?? 0;
-    if (isHidden(cp)) {
-      if (at > runStart) pieces.push({ at: runStart, text: text.slice(runStart, at) });
-      pieces.push({ at, codePoint: codePointLabel(cp) });
-      runStart = at + char.length;
-    }
-    at += char.length;
-  }
-  if (at > runStart) pieces.push({ at: runStart, text: text.slice(runStart) });
-  return pieces;
+/** Only a link with something to look at asks first; one with no signs of risk just opens. */
+export function asksBeforeOpening(level: Level): boolean {
+  return level !== "clear";
 }

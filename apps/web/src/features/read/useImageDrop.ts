@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent } from "react";
 import { type FileDrop, useFileDrop } from "../../lib/useFileDrop";
+import { isSvg } from "./useReader";
 
 function firstImage(files: readonly File[]): File | undefined {
-  return files.find((file) => file.type.startsWith("image/"));
+  return files.find((file) => file.type.startsWith("image/") || isSvg(file));
 }
 
 /** Images pasted anywhere on the page, or dropped on the target. */

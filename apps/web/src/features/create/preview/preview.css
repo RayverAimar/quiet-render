@@ -1,0 +1,348 @@
+.create-keep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-inline-start: calc(-1 * var(--sp-3));
+}
+
+.create-undo {
+  display: flex;
+  flex: none;
+  gap: var(--sp-1);
+  border-radius: var(--radius-pill);
+  transition-property: opacity, translate;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .create-undo {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--rise));
+  }
+}
+
+.create-preview {
+  display: grid;
+  place-items: center;
+  height: min(72vw, 28.75rem);
+  min-height: 0;
+  container-type: size;
+}
+
+.create-preview__layers {
+  display: grid;
+  place-items: center;
+}
+
+.create-preview__layers > * {
+  grid-area: 1 / 1;
+}
+
+.create-preview__code {
+  width: 100cqmin;
+  height: 100cqmin;
+  object-fit: contain;
+  border-radius: 5%;
+  transition: opacity var(--dur) var(--ease);
+}
+
+/* Only a render that takes a while dims the code; a quick one swaps without a blink. */
+.create-preview[data-status="rendering"] .create-preview__code {
+  opacity: 0.7;
+  transition-delay: var(--delay-busy);
+}
+
+.create-preview__code--leaving {
+  pointer-events: none;
+  animation: create-fade-out var(--dur) var(--ease-in) forwards;
+}
+
+/* A sample stands in for a code that does not exist yet; with a field to fix it steps further back. */
+.create-preview__code--invalid {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+@keyframes create-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.create-preview__empty {
+  max-width: 18rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.create-arrival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.create-arrival__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.create-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2) var(--sp-4);
+  min-height: var(--control-h);
+  text-align: center;
+}
+
+.create-verdict__line {
+  transition: opacity var(--dur) var(--ease);
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  max-width: 34em;
+  text-align: start;
+}
+
+.create-verdict[data-stale] .create-verdict__line {
+  opacity: 0.55;
+  transition: opacity var(--dur) var(--ease) var(--delay-busy);
+}
+
+.create-verdict__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--positive);
+  translate: 0 -1px;
+}
+
+.create-verdict[data-tone="caution"] .create-verdict__dot {
+  background: var(--caution);
+}
+
+.create-verdict[data-tone="negative"] .create-verdict__dot {
+  background: var(--negative);
+}
+
+.create-verdict__glyphs {
+  flex-basis: 100%;
+  max-width: none;
+  justify-content: center;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.create-verdict .create-verdict__glyphs .create-verdict__dot {
+  background: var(--caution);
+  box-shadow: none;
+  animation: none;
+}
+
+.create-verdict[data-tone="neutral"] .create-verdict__dot,
+.create-verdict[data-tone="sample"] .create-verdict__dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--control-edge);
+}
+
+.create-verdict[data-tone="busy"] .create-verdict__dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  animation: create-pulse var(--dur-pulse) var(--ease) infinite alternate;
+}
+
+.create-verdict__label {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  font-weight: 600;
+}
+
+button.create-verdict__label {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-fast) var(--ease);
+}
+
+.create-verdict__why {
+  color: var(--muted);
+}
+
+.create-verdict__size {
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--control-edge);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  button.create-verdict__label:hover,
+  .create-verdict__size:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+@keyframes create-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.create-findings {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-4);
+}
+
+.create-findings__verdict {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  border-radius: var(--radius-control);
+}
+
+.create-findings > .ui-notice-list,
+.create-findings > .ui-notice {
+  justify-self: stretch;
+}
+
+.create-findings__method {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.create-findings__fixes {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--sp-2);
+}
+
+.create-findings__fixes .ui-button {
+  justify-content: flex-start;
+  height: auto;
+  padding-block: var(--sp-3);
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
+}
+
+.create-findings__lab {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  font-size: var(--fs-sm);
+}
+
+.create-findings__lab > summary {
+  min-height: 2rem;
+  align-content: center;
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.create-findings__title {
+  margin-bottom: var(--sp-1);
+  font-family: var(--font-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.create-spec {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  justify-self: stretch;
+}
+
+.create-spec dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.create-spec dd {
+  font-weight: 500;
+}
+
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .create-preview {
+    height: min(56vw, 28rem);
+  }
+}
+
+@media (min-width: 900px) {
+  /* Never taller than the window, so Download stays in view beside a long form. */
+  .create-preview {
+    height: min(44vw, 30rem, 100dvh - var(--topbar-h) - 17rem);
+  }
+}
+
+@media (min-width: 1200px) {
+  .create-preview {
+    flex: 1 0 0;
+    height: auto;
+    min-height: min(15rem, 32dvh);
+  }
+}
+
+.create-pinned {
+  flex: none;
+  align-self: center;
+  width: var(--control-h);
+  padding: 2px;
+  border-radius: var(--radius-chip);
+  background: var(--code-plate);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+@starting-style {
+  .create-pinned {
+    opacity: 0;
+  }
+}
+
+.create-pinned__code {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+:root[data-short] .create-pinned {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  @container page (max-width: 56rem) {
+    .create-preview {
+      flex: none;
+      height: min(60vw, 28rem, 55dvh);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-verdict[data-tone="busy"] .create-verdict__dot {
+    animation: none;
+  }
+}

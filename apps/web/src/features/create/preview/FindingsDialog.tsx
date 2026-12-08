@@ -1,28 +1,20 @@
 import type { CheckReport, Finding, Severity } from "@quiet-render/check";
 import { useRef } from "react";
+import designMessages from "../../../design/messages";
+import { scanStatus } from "../../../design/status";
 import type { ScanCheck } from "../../../engine/useScanCheck";
 import { formatList } from "../../../i18n/define";
-import { describeFinding, describeFix } from "../../../i18n/describe";
+import { describeFinding } from "../../../i18n/describe";
 import { useT } from "../../../i18n/locale";
 import { app } from "../../../i18n/messages/app";
 import { labCases, verdicts } from "../../../i18n/messages/check";
 import { DESKTOP, useMediaQuery } from "../../../lib/useMediaQuery";
-import {
-  Announcement,
-  Button,
-  Dialog,
-  Notice,
-  NoticeList,
-  type NoticeTone,
-  Pill,
-  Sheet,
-} from "../../../ui";
-import { applyFix } from "../editor/fixes";
-import { sharperOutput } from "../editor/output";
+import { Button, Dialog, Notice, NoticeList, type NoticeTone, Pill, Sheet } from "../../../ui";
 import { useSession } from "../editor/session";
-import { useEditor } from "../editor/useEditor";
 import messages from "../messages";
-import { scanStatus, settledVerdict } from "./status";
+import { SpecSheet } from "./SpecSheet";
+import { useFixes } from "./useFixes";
+import "./preview.css";
 
 const SEVERITY_TONE: Readonly<Record<Severity, NoticeTone>> = {
   error: "danger",
@@ -32,40 +24,6 @@ const SEVERITY_TONE: Readonly<Record<Severity, NoticeTone>> = {
 
 function findingKey(finding: Finding): string {
   return "case" in finding.params ? `${finding.code}:${finding.params.case}` : finding.code;
-}
-
-interface OneTapFix {
-  readonly key: string;
-  readonly label: string;
-  readonly run: () => void;
-}
-
-function useFixes(report: CheckReport): readonly OneTapFix[] {
-  const t = useT();
-  const { apply, output } = useEditor();
-  const { qr } = useSession();
-  const { fixes, level } = report.verdict;
-  const list: OneTapFix[] = [];
-  // The check cannot see the export size, so the fix for a file too coarse to decode lives here.
-  const sharper = level !== "green" && qr.info && sharperOutput(output, qr.info.widthModules);
-  if (sharper) {
-    list.push({
-      key: "sharper",
-      label:
-        sharper.unit === "px"
-          ? t(messages.keys.fixSharperPx, { px: sharper.px })
-          : t(messages.keys.fixSharperDpi, { dpi: sharper.dpi }),
-      run: () => apply((state) => ({ ...state, output: sharper })),
-    });
-  }
-  for (const fix of fixes) {
-    list.push({
-      key: fix.code,
-      label: describeFix(t, fix),
-      run: () => apply((state) => applyFix(state, fix, qr.info)),
-    });
-  }
-  return list;
 }
 
 interface ReportProps {
@@ -80,7 +38,7 @@ function Fixes({ report, onFixed }: ReportProps) {
   if (fixes.length === 0) return null;
   return (
     <section className="create-findings__fixes">
-      <h3 className="create-findings__title">{t(messages.keys.fixesTitle)}</h3>
+      <h3 className="create-findings__title">{t(designMessages.keys.fixesTitle)}</h3>
       {fixes.map((fix, index) => (
         <Button
           key={fix.key}
@@ -101,7 +59,7 @@ function Fixes({ report, onFixed }: ReportProps) {
 
 function LabDetails({ report }: { readonly report: CheckReport }) {
   const t = useT();
-  const { passed, total, findings } = report.verdict;
+  const { passed, total, findings, level } = report.verdict;
   const { print } = report;
   if (total === 0) return null;
   const missed = findings.flatMap((finding) =>
@@ -109,7 +67,13 @@ function LabDetails({ report }: { readonly report: CheckReport }) {
   );
   return (
     <details className="create-findings__lab">
-      <summary>{t(verdicts.keys.labScore, { passed, total })}</summary>
+      {/* A full score beside an amber or red verdict reads as a contradiction, so it waits inside. */}
+      <summary>
+        {level === "green"
+          ? t(verdicts.keys.labScore, { passed, total })
+          : t(messages.keys.labDetails)}
+      </summary>
+      {level !== "green" && <p>{t(verdicts.keys.labScore, { passed, total })}</p>}
       {missed.length > 0 && (
         <p>{t(messages.keys.labMissed, { cases: formatList(t.locale, missed) })}</p>
       )}
@@ -123,12 +87,12 @@ function LabDetails({ report }: { readonly report: CheckReport }) {
 
 function Report({ report, onFixed }: ReportProps) {
   const t = useT();
-  const { risky } = useSession();
+  const { risky, caution } = useSession();
   const causes = report.verdict.findings.filter((finding) => finding.code !== "lab_case_failed");
   const clean = report.verdict.findings.length === 0;
   return (
     <>
-      {clean && !risky && <Notice tone="info">{t(messages.keys.findingsNone)}</Notice>}
+      {clean && !risky && !caution && <Notice tone="info">{t(messages.keys.findingsNone)}</Notice>}
       {causes.length > 0 && (
         <NoticeList>
           {causes.map((finding) => (
@@ -155,10 +119,9 @@ interface FindingsDialogProps {
 export function FindingsDialog({ open, onClose, fileReport }: FindingsDialogProps) {
   const t = useT();
   const session = useSession();
-  const { risky } = session;
   const check: ScanCheck = fileReport ? { status: "done", report: fileReport } : session.check;
   const Overlay = useMediaQuery(DESKTOP) ? Dialog : Sheet;
-  const status = scanStatus(t, check, risky);
+  const status = scanStatus(t, check, session);
   const verdict = useRef<HTMLDivElement>(null);
   return (
     <Overlay
@@ -181,7 +144,7 @@ export function FindingsDialog({ open, onClose, fileReport }: FindingsDialogProp
         {check.status === "done" && (
           <Report report={check.report} onFixed={() => verdict.current?.focus()} />
         )}
-        <Announcement message={settledVerdict(t, check, risky)} />
+        {session.qr.info && <SpecSheet info={session.qr.info} />}
       </div>
     </Overlay>
   );

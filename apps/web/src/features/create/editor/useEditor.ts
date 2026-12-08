@@ -8,12 +8,13 @@ import {
   useReducer,
   useRef,
 } from "react";
-import { createStore, writeStorage } from "../../../lib/store";
-import type { Editable } from "./fixes";
-import { commit, createHistory, type History, redo, undo } from "./history";
-import { type LogoAsset, logoOf, registerLogo } from "./logoAssets";
-import type { OutputSettings } from "./output";
-import { DESIGN_KEY, readStoredEditor, serializeEditor } from "./persistence";
+import { editorSession } from "../../../design/editorSession";
+import type { Editable } from "../../../design/fixes";
+import { commit, createHistory, type History, redo, undo } from "../../../design/history";
+import { type LogoAsset, logoOf, registerLogo } from "../../../design/logoAssets";
+import type { OutputSettings } from "../../../design/output";
+import { DESIGN_KEY, readStoredEditor, serializeEditor } from "../../../design/persistence";
+import { writeStorage } from "../../../lib/store";
 
 type Action =
   | {
@@ -25,11 +26,8 @@ type Action =
   | { readonly type: "undo" }
   | { readonly type: "redo" };
 
-// Create unmounts while the person visits another page; its edits and their undo stay for the tab.
-const session = createStore<History<Editable> | undefined>(undefined);
-
 function restore(): History<Editable> {
-  const current = session.get();
+  const current = editorSession.get();
   if (current) return current;
   const { state, logo } = readStoredEditor();
   if (logo) registerLogo(logo.asset, logo.id);
@@ -69,7 +67,7 @@ export function useEditorState(): Editor {
     const timer = setTimeout(save.current, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [present, logo]);
-  useEffect(() => session.set(history), [history]);
+  useEffect(() => editorSession.set(history), [history]);
   // Leaving the page inside the delay must not lose the last change: other pages read it.
   useEffect(() => () => save.current(), []);
 

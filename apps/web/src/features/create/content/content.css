@@ -1,0 +1,198 @@
+.create-types {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.create-types__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.create-types__chips {
+  display: contents;
+}
+
+.create-types__more {
+  padding-inline-end: var(--sp-4);
+}
+
+/* A type from "More" shortens rather than pushing the row sideways. */
+.content-types__row > .create-types__more.ui-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.create-types__more-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 599.98px) {
+  .create-types__row {
+    gap: var(--sp-1-5);
+  }
+
+  .create-types__row .ui-chip {
+    gap: var(--sp-1);
+    padding-inline: var(--sp-3-5);
+  }
+
+  .create-types__row .create-types__more {
+    padding-inline: var(--sp-3-5) var(--sp-2);
+  }
+}
+
+.create-types__chevron {
+  transition: rotate var(--dur-fast) var(--ease);
+}
+
+.create-types__more[aria-expanded="true"] .create-types__chevron {
+  rotate: 180deg;
+}
+
+.content-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-3);
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+.content-form:empty {
+  display: none;
+}
+
+.content-form__cell {
+  display: grid;
+  grid-column: 1 / -1;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.content-form__cell--half {
+  grid-column: auto;
+}
+
+.content-refusal {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-5);
+  border-radius: var(--radius-card);
+  background: var(--negative-bg);
+  color: var(--negative-ink);
+}
+
+.content-refusal__title {
+  font-size: var(--fs-xl);
+}
+
+.content-acknowledge {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius-control);
+  background: var(--negative-bg);
+  color: var(--negative-ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.content-acknowledge input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 1px 0 0;
+  accent-color: var(--negative);
+}
+
+/* One slot under each text field for its hint or error, reserved so typing never moves the form. */
+.content-form__cell > .ui-field:not(:has(.ui-field__note))::after {
+  content: "";
+  min-height: calc(var(--fs-sm) * var(--lh-text));
+}
+
+.content-form__cell .ui-field__note {
+  min-height: calc(var(--fs-sm) * var(--lh-text));
+}
+
+/* Errors at the bottom of the form stay clear of the floating bar on phones. */
+.content-form :is(input, textarea) {
+  scroll-margin-block: var(--sp-8) calc(var(--dock-h) + var(--sp-8));
+}
+
+.content-form__action {
+  justify-self: start;
+}
+
+.content-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.content-more {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.content-more__fields {
+  padding-top: var(--sp-4);
+}
+
+/* The chips wrap rather than scroll, so large text never hides one off the edge; the padding keeps focus rings whole. */
+.create-types__row.content-types__row {
+  margin-inline: calc(-1 * var(--sp-1));
+  padding: var(--sp-1);
+}
+
+.content-types__row .ui-chip {
+  flex: none;
+}
+
+/* Each field already reserves its note line, which stands in for most of the row gap. */
+.create__side .content-form {
+  row-gap: var(--sp-2);
+  container-type: inline-size;
+}
+
+/* Too narrow for a label and its "Required" side by side twice: pairs stack. */
+@container (max-width: 24rem) {
+  .content-form > .content-form__cell--half {
+    grid-column: 1 / -1;
+  }
+}
+
+.content-final {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.content-final code {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.content-final:not(.content-final--open) code {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

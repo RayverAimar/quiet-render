@@ -1,17 +1,27 @@
 import { useEffect, useMemo } from "react";
 import { hrefFor } from "../../app/router";
-import type { Translate } from "../../i18n/catalog";
+import { download } from "../../export/deliver";
+import { fileStem } from "../../export/fileName";
+import { plural, type Translate } from "../../i18n/catalog";
+import type { MessageKey } from "../../i18n/define";
 import { useT } from "../../i18n/locale";
+import { app } from "../../i18n/messages/app";
 import { useStore } from "../../lib/store";
 import { showToast } from "../../ui";
-import { download } from "../create/export/deliver";
-import { fileStem } from "../create/export/fileName";
-import type { CurrentDesign } from "../share/createState";
 import { openInCreate } from "../share/open";
 import type { SavedDesign } from "./db";
-import { MAX_FILE_BYTES, parseDesignFile, serializeDesignFile } from "./designFile";
+import {
+  type FileFailure,
+  MAX_FILE_BYTES,
+  type ParsedFile,
+  parseDesignFile,
+  serializeDesignFile,
+  serializeLibraryFile,
+} from "./designFile";
 import {
   addDesign,
+  type DesignSource,
+  findSaved,
   importDesign,
   type Library,
   library,
@@ -20,6 +30,7 @@ import {
   renameDesign,
   restoreDesign,
   withLogo,
+  withLogoAndContent,
 } from "./library";
 import messages from "./messages";
 
@@ -30,18 +41,34 @@ export function useLibrary(): Library {
   return useStore(library);
 }
 
-async function readDesignFile(file: File) {
-  return file.size <= MAX_FILE_BYTES ? parseDesignFile(await file.text()) : undefined;
+async function readDesignFile(file: File): Promise<ParsedFile> {
+  if (file.size > MAX_FILE_BYTES) return { ok: false, reason: "too_large" };
+  return parseDesignFile(await file.text());
+}
+
+const FAILURE_KEYS: Readonly<Record<FileFailure, MessageKey>> = {
+  unreadable: messages.keys.failUnreadable,
+  not_design: messages.keys.failNotDesign,
+  newer: messages.keys.failNewer,
+  too_large: messages.keys.failTooLarge,
+};
+
+const NAMED_FAILURES = 3;
+
+interface SaveOptions {
+  readonly name: string;
+  /** Adds a way to the library to the confirmation. */
+  readonly fromEditor?: boolean;
 }
 
 export interface DesignActions {
-  /** `fromEditor` adds a way to the library to the confirmation. */
-  save(source: CurrentDesign, fromEditor?: boolean): void;
+  save(source: DesignSource, options: SaveOptions): void;
   open(saved: SavedDesign): void;
   rename(saved: SavedDesign, name: string): void;
   duplicate(saved: SavedDesign): void;
   remove(saved: SavedDesign): void;
   exportFile(saved: SavedDesign): void;
+  exportLibrary(): void;
   importFiles(files: readonly File[]): void;
 }
 
@@ -58,22 +85,30 @@ function designActions(t: Translate): DesignActions {
   }
 
   return {
-    save: (source, fromEditor = false) =>
+    save: (source, { name, fromEditor = false }) =>
       attempt(async () => {
-        const saved = await addDesign(nameAt(designCount() + 1), source);
+        const existing = await findSaved(source);
+        const saved = existing ?? (await addDesign(name, source));
+        const done = source.content ? messages.keys.savedWithContent : messages.keys.saved;
         showToast({
-          message: t(messages.keys.saved, { name: saved.name }),
+          message: t(existing ? messages.keys.alreadySaved : done, { name: saved.name }),
           key: "saved",
           ...(fromEditor && {
             action: { label: t(messages.keys.view), run: () => location.assign(hrefFor("/saved")) },
           }),
         });
       }),
-    open: (saved) => attempt(async () => openInCreate(await withLogo(saved), { notice: "saved" })),
+    open: (saved) =>
+      attempt(async () =>
+        openInCreate(await withLogo(saved), { notice: "saved", content: saved.content }),
+      ),
     rename: (saved, name) => attempt(() => renameDesign(saved.id, name)),
     duplicate: (saved) =>
       attempt(async () => {
-        await addDesign(t(messages.keys.copyName, { name: saved.name }), await withLogo(saved));
+        await addDesign(
+          t(messages.keys.copyName, { name: saved.name }),
+          await withLogoAndContent(saved),
+        );
       }),
     remove: (saved) =>
       attempt(async () => {
@@ -90,25 +125,63 @@ function designActions(t: Translate): DesignActions {
       }),
     exportFile: (saved) =>
       attempt(async () => {
-        const text = serializeDesignFile({ name: saved.name, ...(await withLogo(saved)) });
+        const text = serializeDesignFile({
+          name: saved.name,
+          ...(await withLogoAndContent(saved)),
+        });
         download(new Blob([text], { type: "application/json" }), `${fileStem(saved.name)}.json`);
+      }),
+    exportLibrary: () =>
+      attempt(async () => {
+        const current = library.get();
+        if (current.status !== "ready" || current.designs.length === 0) return;
+        const files = await Promise.all(
+          current.designs.map(async (saved) => ({
+            name: saved.name,
+            ...(await withLogoAndContent(saved)),
+          })),
+        );
+        download(
+          new Blob([serializeLibraryFile(files)], { type: "application/json" }),
+          "quiet-render-designs.json",
+        );
       }),
     importFiles: (files) =>
       attempt(async () => {
         const before = designCount();
         let imported = 0;
-        let failed = 0;
+        let repeated = 0;
+        let skipped = 0;
+        const failed: string[] = [];
         for (const file of files) {
           const parsed = await readDesignFile(file);
-          if (parsed) {
-            await importDesign(parsed, nameAt(before + imported + 1));
-            imported++;
-          } else {
-            failed++;
+          if (!parsed.ok) {
+            failed.push(t(FAILURE_KEYS[parsed.reason], { file: file.name }));
+            continue;
+          }
+          skipped += parsed.skipped;
+          for (const design of parsed.designs) {
+            const added = await importDesign(design, nameAt(before + imported + 1));
+            if (added) imported++;
+            else repeated++;
           }
         }
-        if (imported > 0) showToast({ message: t(messages.keys.imported, { count: imported }) });
-        if (failed > 0) showToast({ message: t(messages.keys.importFailed, { count: failed }) });
+        const { keys } = messages;
+        const named = failed.slice(0, NAMED_FAILURES);
+        if (failed.length > named.length) {
+          named.push(t(keys.failMore, { count: failed.length - named.length }));
+        }
+        const parts = [
+          imported > 0 && plural(t, imported, keys.importedOne, keys.importedOther),
+          repeated > 0 && plural(t, repeated, keys.repeatedOne, keys.repeatedOther),
+          skipped > 0 && plural(t, skipped, keys.skippedOne, keys.skippedOther),
+          ...named,
+        ].filter(Boolean);
+        if (parts.length === 0) return;
+        showToast({
+          message: parts.join(" "),
+          ...(failed.length > 0 && { sticky: true, dismissLabel: t(app.keys.close) }),
+        });
       }),
   };
 }

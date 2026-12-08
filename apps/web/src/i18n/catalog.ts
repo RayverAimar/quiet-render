@@ -18,6 +18,12 @@ export function translator(locale: Locale): Translate {
 }
 
 /** A count in words; Spanish and English both take the singular for exactly one. */
-export function plural(t: Translate, count: number, one: MessageKey, other: MessageKey): string {
-  return t(count === 1 ? one : other, { count });
+export function plural(
+  t: Translate,
+  count: number,
+  one: MessageKey,
+  other: MessageKey,
+  params?: MessageParams,
+): string {
+  return t(count === 1 ? one : other, { ...params, count });
 }

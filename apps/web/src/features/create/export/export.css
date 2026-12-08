@@ -1,0 +1,187 @@
+.export-sheet__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  gap: var(--sp-2);
+}
+
+/*
+ * Floats beside the stage, over the form, so the code and its verdict stay in view while the size
+ * changes; opening it moves nothing.
+ */
+.export-popover {
+  right: calc(100% + var(--sp-2));
+  bottom: 0;
+  width: min(27rem, 45vw);
+  max-height: 100%;
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+}
+
+.export-summary__chevron {
+  color: var(--muted);
+  transition: rotate var(--dur) var(--ease-out);
+}
+
+[aria-expanded="true"] > .export-summary__chevron {
+  rotate: 180deg;
+}
+
+/* One line, always reserved, so a reason coming or going never moves the code. */
+.export-status {
+  display: grid;
+  justify-items: center;
+  min-height: 1.5rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.export-status__line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  max-width: 34rem;
+  animation: create-rise var(--dur) var(--ease-out);
+}
+
+.export-status__line > .ui-icon,
+.export-status__line > svg {
+  flex: none;
+  translate: 0 2px;
+}
+
+.export-status[data-tone="negative"] {
+  color: var(--negative-ink);
+}
+
+.export-status .create-link-button {
+  min-height: 0;
+}
+
+.export-sheet__actions .export-status {
+  justify-items: start;
+  text-align: start;
+}
+
+.export-card {
+  container: export-card / inline-size;
+  display: grid;
+  gap: var(--sp-4);
+}
+
+/* Measured in em, so it trips when the text is large for the width (200% text on a phone), not on a plain phone. */
+@container export-card (max-width: 18em) {
+  .export-card .ui-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    border-radius: var(--radius-tile);
+  }
+
+  .export-card .ui-segmented__item {
+    flex: 1 1 auto;
+  }
+
+  .export-card .export-size__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .export-card .ui-button {
+    padding-block: var(--sp-2);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+.export-card__format {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.export-card__use,
+.export-card__note,
+.export-card__safe {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: break-word;
+}
+
+.export-card__use {
+  text-align: center;
+}
+
+.export-card__safe--low {
+  color: var(--caution);
+  font-weight: 500;
+}
+
+/* Kept while the size is typed and the check reruns, so the lines below never jump. */
+.export-card__safe,
+.export-size__measures {
+  min-height: 1.5em;
+}
+
+.export-card__safe[data-stale] {
+  opacity: 0.55;
+}
+
+/* The phone's Download: the word, and under it what it will make. */
+.download-label {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+}
+
+.download-label__what {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.export-size {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.export-size__fields {
+  display: grid;
+  grid-template-columns: repeat(var(--fields, 2), minmax(0, 1fr));
+  align-items: end;
+  gap: var(--sp-3);
+}
+
+.export-size__fields[data-count="3"] {
+  --fields: 3;
+}
+
+.export-card__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--sp-1);
+}
+
+:root[data-short] .download-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.4em;
+}
+
+@media (min-width: 900px) {
+  @container page (max-width: 56rem) {
+    /* No room beside the stage: it opens under the size pill instead, still clear of the code. */
+    .export-anchor {
+      position: relative;
+    }
+
+    .export-popover {
+      top: calc(100% + var(--sp-2));
+      right: 0;
+      bottom: auto;
+      width: min(27rem, calc(100vw - 2 * var(--sp-4)));
+      max-height: none;
+      transform-origin: top right;
+    }
+  }
+}

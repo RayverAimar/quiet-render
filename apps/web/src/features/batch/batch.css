@@ -32,8 +32,7 @@
 .batch-next__item {
   display: grid;
   gap: var(--sp-1);
-  padding-block: var(--sp-4);
-  border-top: 1px solid var(--rule);
+  padding-block: var(--sp-3);
 }
 
 .batch-next__name {
@@ -45,9 +44,8 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--sp-4);
-  padding: var(--sp-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  padding: var(--sp-5);
+  border-radius: var(--radius-sheet);
   background: var(--surface);
 }
 
@@ -82,27 +80,25 @@
   text-decoration: underline;
 }
 
-/* Source */
 .batch-drop {
   display: grid;
   min-width: 0;
   margin: 0;
   justify-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-6) var(--sp-4);
-  border: 1px dashed var(--control);
+  padding: var(--sp-7) var(--sp-5);
+  border: 0;
   border-radius: var(--radius-card);
   background: var(--raised);
   text-align: center;
   transition:
-    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease);
 }
 
 .batch-drop[data-over] {
-  border-color: var(--accent);
-  border-style: solid;
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .batch-drop__icon {
@@ -135,7 +131,7 @@
 
 .batch-paste textarea {
   font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
 }
 
 .batch-loaded {
@@ -149,6 +145,10 @@
   color: var(--positive);
 }
 
+.batch-loaded__icon--caution {
+  color: var(--caution);
+}
+
 .batch-loaded__text {
   flex: 1;
   min-width: 0;
@@ -156,7 +156,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Mapping */
 .batch-map {
   display: grid;
   gap: var(--sp-4);
@@ -167,7 +166,6 @@
   gap: var(--sp-4);
 }
 
-/* Preview */
 .batch-summary {
   font-weight: 600;
 }
@@ -286,7 +284,6 @@
   opacity: 0.6;
 }
 
-/* Design */
 .batch-samples {
   display: grid;
   gap: var(--sp-3);
@@ -320,14 +317,16 @@
   white-space: nowrap;
 }
 
+/* Room for the verdict and its detail line, so the cards don't grow when the check lands. */
 .batch-sample__status {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
+  min-block-size: 4.75rem;
   gap: var(--sp-1) var(--sp-3);
 }
 
-/* Output */
 .batch-output {
   display: grid;
   gap: var(--sp-3);
@@ -349,7 +348,8 @@
   gap: var(--sp-2);
 }
 
-.batch-job:has(.batch-job__progress) {
+.batch-job__running {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--sp-3);
@@ -365,10 +365,22 @@
   font-size: var(--fs-xs);
 }
 
+/* The line is kept while empty so a finished job doesn't push the next button down. */
 .batch-job__report {
+  min-block-size: 1lh;
   color: var(--positive);
   font-size: var(--fs-sm);
   font-weight: 600;
+}
+
+.batch-job__report[data-outcome="cancelled"] {
+  color: var(--muted);
+}
+
+/* Secondary buttons share their fill with the disabled look, so an enabled one gets an outline. */
+.batch-job .ui-button--secondary:enabled {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text);
 }
 
 .batch-progress {
@@ -394,7 +406,7 @@
   background: var(--accent);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 600px) {
   .batch-map__pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
@@ -409,9 +421,9 @@
   .batch-next {
     display: grid;
     gap: var(--sp-2);
-    padding: var(--sp-5) var(--sp-6) var(--sp-2);
-    border: 1px dashed var(--control);
-    border-radius: var(--radius-card);
+    padding: var(--sp-6) var(--sp-7) var(--sp-4);
+    border-radius: var(--radius-sheet);
+    box-shadow: inset 0 0 0 1.5px var(--active-strong);
   }
 
   .batch__column {
@@ -432,6 +444,32 @@
   }
 
   .batch-step {
-    padding: var(--sp-5);
+    padding: var(--sp-6) var(--sp-7);
   }
+}
+
+.batch-design-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.batch-design-note__text {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.batch-design-note .batch-link {
+  grid-column: 2;
+}
+
+.batch-fixes {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.batch-map__fields {
+  display: grid;
+  gap: var(--sp-3);
 }

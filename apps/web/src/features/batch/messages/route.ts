@@ -3,7 +3,7 @@ import { defineMessages } from "../../../i18n/define";
 /** The route's name in the navigation and the page title, loaded before the route itself. */
 export const route = defineMessages("batchRoute", {
   es: {
-    nav: "Varios",
+    nav: "Por lotes",
     title: "Generar varios desde CSV",
   },
   en: {

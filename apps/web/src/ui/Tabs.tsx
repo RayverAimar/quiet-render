@@ -92,6 +92,7 @@ export function Tabs<T extends string>({
               aria-selected={selected}
               aria-controls={`${base}-panel`}
               tabIndex={selected ? 0 : -1}
+              data-autofocus={selected || undefined}
               className="ui-tabs__tab"
               onClick={() => onValueChange(tab.id)}
               onKeyDown={onKeyDown}

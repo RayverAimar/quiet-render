@@ -1,5 +1,6 @@
 import type { LogoImage } from "../../engine/protocol";
-import { blobOfDataUri, canvasOf, imageFromBlob } from "../create/export/raster";
+import { canvasOf, imageFromBlob } from "../../export/raster";
+import { blobOfDataUri } from "../../lib/dataUri";
 import { base64Bytes, MAX_LINK_LOGO_BYTES } from "./shared";
 
 const SIDES = [64, 48, 32] as const;

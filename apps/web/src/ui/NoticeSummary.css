@@ -1,0 +1,13 @@
+.ui-notice-summary {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* The toggle lines up with the headline's text, past its icon. */
+.ui-notice-summary__more > .ui-disclosure__toggle {
+  margin-inline-start: calc(16px + var(--sp-2));
+}
+
+.ui-notice-summary__more > .ui-collapse > div {
+  padding-top: var(--sp-2);
+}

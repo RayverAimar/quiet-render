@@ -4,11 +4,19 @@
   /* A page whose bottom edge is busy moves toasts to the top with --toast-top. */
   top: var(--toast-top, auto);
   right: var(--sp-4);
-  bottom: var(--toast-bottom, calc(var(--bottombar-h) + env(safe-area-inset-bottom) + var(--sp-3)));
+  bottom: var(--toast-bottom, calc(var(--dock-h) + env(safe-area-inset-bottom) + var(--sp-3)));
   left: var(--sp-4);
   display: grid;
   justify-items: center;
   gap: var(--sp-2);
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
   pointer-events: none;
 }
 
@@ -18,9 +26,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-4);
-  width: min(100%, var(--toast-width, 30rem));
-  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  width: min(100%, var(--toast-width, 24rem));
+  min-height: 3.25rem;
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-5);
   border-radius: var(--radius-card);
+  /* The toast is inverted, so its buttons read the page's colours as theirs. */
+  --text: var(--on-primary);
+  --active: color-mix(in oklab, var(--on-primary) 16%, var(--primary));
+  --active-strong: color-mix(in oklab, var(--on-primary) 28%, var(--primary));
   background: var(--primary);
   color: var(--on-primary);
   box-shadow: var(--shadow-float);
@@ -33,7 +46,7 @@
 @starting-style {
   .ui-toast {
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 var(--rise);
   }
 }
 
@@ -49,22 +62,30 @@
   margin-inline-start: auto;
 }
 
-/* The toast is inverted, so its buttons take the page's colours. */
-.ui-toast .ui-toast__button {
-  background: transparent;
-  color: var(--on-primary);
-  border-color: transparent;
+.ui-toast .ui-toast__button--main {
+  --active: var(--on-primary);
+  --active-strong: color-mix(in oklab, var(--on-primary) 88%, var(--primary));
+  color: var(--primary);
 }
 
-.ui-toast .ui-toast__button--main {
-  background: var(--on-primary);
-  color: var(--primary);
+.ui-toast :focus-visible {
+  outline-color: var(--on-primary);
+}
+
+.ui-toaster[data-place="top"] {
+  top: calc(var(--topbar-h) + var(--sp-2));
+  bottom: auto;
+}
+
+/* Short windows scroll the top bar away. */
+:root[data-short] .ui-toaster[data-place="top"] {
+  top: var(--sp-2);
 }
 
 @media (min-width: 900px) {
   .ui-toaster {
     bottom: var(--sp-6);
-    justify-items: var(--toast-align, end);
+    justify-items: var(--toast-align, center);
     right: var(--sp-6);
     left: var(--sp-6);
   }

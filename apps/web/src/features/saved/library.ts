@@ -1,10 +1,17 @@
 import { type Design, parseDesign } from "@quiet-render/render";
+import type { CurrentDesign } from "../../design/persistence";
+import { cleanLogo } from "../../design/processLogo";
+import { sameValue } from "../../lib/sameValue";
 import { createStore } from "../../lib/store";
-import { cleanLogo } from "../create/style/processLogo";
-import type { CurrentDesign } from "../share/createState";
+import { parseSharedContent, type SharedContent } from "../share/shared";
 import { openSavedDb, type SavedDesign, type StoredLogo } from "./db";
 import { cleanName, type DesignFile } from "./designFile";
 import { renderThumbnail } from "./thumbnail";
+
+/** What gets saved: the style, and the typed content only when the person chose to keep it. */
+export interface DesignSource extends CurrentDesign {
+  readonly content?: SharedContent | undefined;
+}
 
 export type Library =
   | { readonly status: "loading" }
@@ -26,7 +33,10 @@ export async function refresh(): Promise<void> {
     const designs = rows.flatMap((row) => {
       const parsed = parseDesign(row.design);
       const name = cleanName(row.name);
-      return parsed.ok && name ? [{ ...row, name, design: parsed.design }] : [];
+      if (!parsed.ok || !name) return [];
+      const { content: stored, ...rest } = row;
+      const content = stored && parseSharedContent(stored);
+      return [{ ...rest, name, design: parsed.design, ...(content && { content }) }];
     });
     library.set({ status: "ready", designs: designs.sort(newest) });
   } catch {
@@ -40,23 +50,36 @@ async function logoId(uri: string): Promise<string> {
   return `logo-${hex.join("").slice(0, 32)}`;
 }
 
+/** The design as the library keeps it: its logo referenced by the image's hash. */
+async function storedForm({ design, logo }: CurrentDesign): Promise<Design> {
+  if (!design.logo || !logo) return { ...design, logo: null };
+  return { ...design, logo: { ...design.logo, assetId: await logoId(logo.uri) } };
+}
+
+/** The saved design with exactly these settings and content, so saving twice does not make a copy. */
+export async function findSaved(source: DesignSource): Promise<SavedDesign | undefined> {
+  const current = library.get();
+  if (current.status !== "ready") return undefined;
+  const stored = await storedForm(source);
+  const content = source.content && parseSharedContent(source.content);
+  return current.designs.find(
+    (saved) => sameValue(saved.design, stored) && sameValue(saved.content, content),
+  );
+}
+
 /** Adds a design, storing its logo (once) and a thumbnail. */
-export async function addDesign(
-  name: string,
-  { design, logo }: CurrentDesign,
-): Promise<SavedDesign> {
+export async function addDesign(name: string, source: DesignSource): Promise<SavedDesign> {
   const db = await openSavedDb();
-  let stored = design.logo && logo ? design : { ...design, logo: null };
-  if (stored.logo && logo) {
-    const id = await logoId(logo.uri);
-    await db.put("logos", { ...logo, id });
-    stored = { ...stored, logo: { ...stored.logo, assetId: id } };
-  }
+  const { logo } = source;
+  const stored = await storedForm(source);
+  if (stored.logo && logo) await db.put("logos", { ...logo, id: stored.logo.assetId });
   const now = Date.now();
+  const content = source.content && parseSharedContent(source.content);
   const saved: SavedDesign = {
     id: crypto.randomUUID(),
     name,
     design: stored,
+    ...(content && { content }),
     thumbnail: await renderThumbnail(stored, logo),
     createdAt: now,
     updatedAt: now,
@@ -74,6 +97,10 @@ async function logoOf(design: Design): Promise<StoredLogo | undefined> {
 export async function withLogo(saved: SavedDesign): Promise<CurrentDesign> {
   const logo = await logoOf(saved.design);
   return logo ? { design: saved.design, logo } : { design: { ...saved.design, logo: null } };
+}
+
+export async function withLogoAndContent(saved: SavedDesign): Promise<DesignSource> {
+  return { ...(await withLogo(saved)), content: saved.content };
 }
 
 export async function renameDesign(id: string, name: string): Promise<void> {
@@ -106,11 +133,16 @@ export async function restoreDesign(saved: SavedDesign, logo: StoredLogo | undef
   await refresh();
 }
 
-/** A logo that cannot be redrawn is dropped, and the design opens without one. */
+/**
+ * A logo that cannot be redrawn is dropped, and the design opens without one. A design already
+ * saved, content included, is not added again: it returns `undefined`.
+ */
 export async function importDesign(
-  { name, design, logo: sent }: DesignFile,
+  { name, design, logo: sent, content }: DesignFile,
   fallbackName: string,
-): Promise<SavedDesign> {
+): Promise<SavedDesign | undefined> {
   const logo = sent && (await cleanLogo(sent));
-  return addDesign(name ?? fallbackName, logo ? { design, logo } : { design });
+  const source: DesignSource = { ...(logo ? { design, logo } : { design }), content };
+  if (await findSaved(source)) return undefined;
+  return addDesign(name ?? fallbackName, source);
 }

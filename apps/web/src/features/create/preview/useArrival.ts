@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
+import { withDraft } from "../../../content/state";
+import { registerLogo } from "../../../design/logoAssets";
 import type { MessageKey } from "../../../i18n/define";
 import { useStore } from "../../../lib/store";
 import { openedInbox } from "../../share/arrival";
-import { withDraft } from "../content/state";
 import type { ContentEditor } from "../content/useContent";
-import { registerLogo } from "../editor/logoAssets";
 import type { Editor } from "../editor/useEditor";
 
 /** A design just opened into Create, with the way back to what was there before. */
@@ -28,17 +28,12 @@ export function useArrival(
     const { design, logo } = opened.source;
     if (design.logo && logo) registerLogo(logo, design.logo.assetId);
     const next = design.logo && !logo ? { ...design, logo: null } : design;
-    const before = {
-      design: editor.design,
-      content: content.state,
-      remembered: content.remembered,
-    };
+    const before = { design: editor.design, content: content.state };
     const shared = opened.content;
 
     editor.change(() => next);
     if (shared) {
       content.replace(withDraft(content.state, shared.type, shared.draft));
-      content.setRemembered(true);
     }
     setArrival({
       notice: opened.notice,
@@ -46,7 +41,6 @@ export function useArrival(
         editor.change(() => before.design);
         if (!shared) return;
         content.replace(before.content);
-        content.setRemembered(before.remembered);
       },
     });
   }, [opened, editor, content]);

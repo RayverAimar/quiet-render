@@ -1,101 +1,23 @@
 import type { Design } from "@quiet-render/render";
-import { formatNumber } from "../../../i18n/define";
 import { useT } from "../../../i18n/locale";
-import { Notice, SegmentedControl, Select, Slider } from "../../../ui";
-import {
-  cappedDpi,
-  OUTPUT_LIMITS,
-  type OutputSettings,
-  pixelSize,
-  widthMm,
-} from "../editor/output";
+import { Select, Slider } from "../../../ui";
 import { useSession } from "../editor/session";
 import { useEditor } from "../editor/useEditor";
 import { style as messages } from "../messages/style";
 import { modulesLabel } from "./labels";
-import { NumberField } from "./NumberField";
-import { Section } from "./Section";
 
 const MIN_QUIET_ZONE = 4;
 const MASKS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 type Ecl = Design["ecl"];
 
-function OutputSize() {
-  const t = useT();
-  const { output, setOutput } = useEditor();
-  const capped = cappedDpi(output);
-  const units: readonly { value: OutputSettings["unit"]; label: string }[] = [
-    { value: "px", label: t(messages.keys.unitPx) },
-    { value: "cm", label: t(messages.keys.unitCm) },
-  ];
-  return (
-    <Section title={t(messages.keys.outputSize)}>
-      <SegmentedControl
-        label={t(messages.keys.unit)}
-        options={units}
-        value={output.unit}
-        onValueChange={(unit) => setOutput({ unit })}
-        block
-      />
-      <div className="style-pair">
-        {output.unit === "px" ? (
-          <NumberField
-            label={t(messages.keys.widthPx)}
-            integer
-            {...OUTPUT_LIMITS.px}
-            value={output.px}
-            onValueChange={(px) => setOutput({ px }, "output-px")}
-          />
-        ) : (
-          <NumberField
-            label={t(messages.keys.widthCm)}
-            {...OUTPUT_LIMITS.cm}
-            value={output.cm}
-            onValueChange={(cm) => setOutput({ cm }, "output-cm")}
-          />
-        )}
-        <NumberField
-          label={t(messages.keys.dpi)}
-          integer
-          {...OUTPUT_LIMITS.dpi}
-          value={output.dpi}
-          onValueChange={(dpi) => setOutput({ dpi }, "output-dpi")}
-        />
-      </div>
-      <p className="style-note">
-        {output.unit === "px"
-          ? t(messages.keys.outputPxSummary, {
-              dpi: output.dpi,
-              cm: formatNumber(t.locale, Math.round(widthMm(output)) / 10),
-            })
-          : t(messages.keys.outputCmSummary, { px: pixelSize(output).width })}
-      </p>
-      {capped !== undefined && (
-        <Notice tone="caution">
-          {t(messages.keys.outputDpiCapped, {
-            cm: output.cm,
-            dpi: capped,
-            max: OUTPUT_LIMITS.px.max,
-          })}
-        </Notice>
-      )}
-      <NumberField
-        label={t(messages.keys.pdfMargin)}
-        {...OUTPUT_LIMITS.marginMm}
-        value={output.marginMm}
-        onValueChange={(marginMm) => setOutput({ marginMm }, "output-margin")}
-      />
-    </Section>
-  );
-}
-
+/** The settings a print shop might ask about. */
 export function AdvancedTab() {
   const t = useT();
   const { design, change } = useEditor();
   const { info } = useSession().qr;
   const eclOptions: readonly { value: Ecl; label: string }[] = [
-    { value: "auto", label: t(messages.keys.eclAuto) },
+    { value: "auto", label: t(design.logo ? messages.keys.eclAutoLogo : messages.keys.eclAuto) },
     { value: "L", label: t(messages.keys.eclL) },
     { value: "M", label: t(messages.keys.eclM) },
     { value: "Q", label: t(messages.keys.eclQ) },
@@ -109,7 +31,9 @@ export function AdvancedTab() {
     <div className="style-stack">
       <Select
         label={t(messages.keys.ecl)}
-        hint={info && t(messages.keys.eclInUse, { level: info.ecl })}
+        hint={[t(messages.keys.eclHint), info ? t(messages.keys.eclInUse, { level: info.ecl }) : ""]
+          .filter(Boolean)
+          .join(" ")}
         options={eclOptions}
         value={design.ecl}
         onValueChange={(ecl) => change((current) => ({ ...current, ecl }))}
@@ -140,7 +64,13 @@ export function AdvancedTab() {
       <Slider
         label={t(messages.keys.minVersion)}
         hint={
-          info && t(messages.keys.minVersionHint, { version: info.version, modules: info.modules })
+          info &&
+          [
+            t(messages.keys.minVersionHint, { version: info.version, modules: info.modules }),
+            design.logo && design.minVersion > 1 ? t(messages.keys.minVersionLogo) : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
         }
         min={1}
         max={40}
@@ -149,7 +79,6 @@ export function AdvancedTab() {
           change((current) => ({ ...current, minVersion }), "min-version")
         }
       />
-      <OutputSize />
     </div>
   );
 }

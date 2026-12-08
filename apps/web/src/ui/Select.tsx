@@ -1,22 +1,18 @@
-import type { SelectHTMLAttributes } from "react";
 import { Field, type FieldProps } from "./Field";
 import { Icon } from "./Icon";
+import { ListboxButton, type ListSearch, type Option } from "./Listbox";
 import "./Select.css";
 
-export interface Option<T extends string> {
+type SelectProps<T extends string> = FieldProps & {
+  readonly options: readonly Option<T>[];
   readonly value: T;
-  readonly label: string;
-}
+  readonly onValueChange: (value: T) => void;
+  readonly disabled?: boolean;
+  /** For a long list: a filter field at the top of it. */
+  readonly search?: ListSearch | undefined;
+};
 
-type Managed = "value" | "onChange" | "id" | "className" | "aria-describedby" | "aria-invalid";
-
-type SelectProps<T extends string> = FieldProps &
-  Omit<SelectHTMLAttributes<HTMLSelectElement>, Managed | "multiple"> & {
-    readonly options: readonly Option<T>[];
-    readonly value: T;
-    readonly onValueChange: (value: T) => void;
-  };
-
+/** A labelled field that opens our own list of options, never the system's menu. */
 export function Select<T extends string>({
   label,
   hint,
@@ -26,30 +22,26 @@ export function Select<T extends string>({
   options,
   value,
   onValueChange,
-  ...rest
+  disabled,
+  search,
 }: SelectProps<T>) {
+  const current = options.find((option) => option.value === value);
   return (
     <Field label={label} hint={hint} error={error} aside={aside} className={className}>
       {(control) => (
-        <span className="ui-select">
-          <select
-            {...rest}
-            {...control}
-            className="ui-input ui-select__control"
-            value={value}
-            onChange={(event) => {
-              const next = options.find((option) => option.value === event.target.value);
-              if (next) onValueChange(next.value);
-            }}
-          >
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevron-down" size={16} className="ui-select__chevron" />
-        </span>
+        <ListboxButton
+          {...control}
+          className="ui-input ui-select"
+          listLabel={label}
+          options={options}
+          value={value}
+          onValueChange={onValueChange}
+          disabled={disabled}
+          search={search}
+        >
+          <span className="ui-select__value">{current?.label}</span>
+          <Icon name="chevron-down" size={18} className="ui-select__chevron" />
+        </ListboxButton>
       )}
     </Field>
   );

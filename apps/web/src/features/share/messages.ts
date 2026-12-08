@@ -33,15 +33,18 @@ export default defineMessages("share", {
     includeContentInvalid:
       "El contenido abierto en Crear no se puede incluir: está incompleto o no está permitido.",
     contentWarning: "Quien tenga el enlace verá tu contenido.",
-    includeLogo: "Incluir el logo en tamaño pequeño",
-    includeLogoHint: "Una versión de {size} px, de {kb} KB. Quien lo abra puede subir la suya.",
+    includeLogo: "Incluir el logo: alarga el enlace",
+    includeLogoHint:
+      "Una versión de {size}\u00a0px, de {kb}\u00a0KB. Quien lo abra puede subir la suya.",
+    includeLogoLength:
+      "+{chars} caracteres en el enlace, con una versión de {size}\u00a0px. Quien lo abra puede subir la suya.",
     includeLogoTooBig: "El logo no cabe en 4 KB, así que el enlace no lo incluye.",
     noLogoNote: "El enlace no incluye el logo; quien lo abra puede subir el suyo.",
+    longLink:
+      "El enlace tiene {count} caracteres. Algunas apps cortan los enlaces largos: quita el logo o el contenido, o compártelo como archivo.",
     linkLabel: "Enlace del diseño",
     styleOnly: "El enlace no incluye tu contenido, solo el estilo.",
     copy: "Copiar enlace del diseño",
-    copied: "Enlace copiado.",
-    copyFailed: "No se pudo copiar. Selecciona el enlace y cópialo.",
   },
   en: {
     openLead: "This link carries a design and some content too. Check it before opening it.",
@@ -72,14 +75,17 @@ export default defineMessages("share", {
     includeContentInvalid:
       "The content open in Create can't be included: it's incomplete or not allowed.",
     contentWarning: "Anyone with the link will see your content.",
-    includeLogo: "Include a small copy of the logo",
-    includeLogoHint: "A {size} px version, {kb} KB. Whoever opens it can upload their own.",
+    includeLogo: "Include the logo: makes the link longer",
+    includeLogoHint:
+      "A {size}\u00a0px version, {kb}\u00a0KB. Whoever opens it can upload their own.",
+    includeLogoLength:
+      "+{chars} characters in the link, with a {size}\u00a0px version. Whoever opens it can upload their own.",
     includeLogoTooBig: "The logo doesn't fit in 4 KB, so the link leaves it out.",
     noLogoNote: "The link leaves the logo out; whoever opens it can upload their own.",
+    longLink:
+      "The link is {count} characters long. Some apps cut long links: leave out the logo or the content, or share it as a file.",
     linkLabel: "Design link",
     styleOnly: "The link contains only the style, not your content.",
     copy: "Copy design link",
-    copied: "Link copied.",
-    copyFailed: "Couldn't copy. Select the link and copy it.",
   },
 });

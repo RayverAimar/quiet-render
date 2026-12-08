@@ -37,3 +37,12 @@ test("takes the roomier side when neither fits", () => {
   expect(place(anchor(300, 160), 208, 400, "bottom", short).side).toBe("top");
   expect(place(anchor(300, 100), 208, 400, "bottom", short).side).toBe("bottom");
 });
+
+test("a start-aligned box hangs from the anchor's left edge and slides back from the right", () => {
+  expect(place(anchor(20, 200, 200), 240, 180, "bottom", PHONE, "start")).toEqual({
+    side: "bottom",
+    shift: 0,
+  });
+  const { shift } = place(anchor(300, 200), 240, 180, "bottom", PHONE, "start");
+  expect(300 + shift + 240).toBe(393 - 8);
+});

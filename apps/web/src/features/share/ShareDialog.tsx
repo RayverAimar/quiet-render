@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
+import type { CurrentDesign } from "../../design/persistence";
+import { formatNumber } from "../../i18n/define";
 import { useT } from "../../i18n/locale";
 import { app } from "../../i18n/messages/app";
-import { Button, Dialog, Notice, Switch, showToast, TextField } from "../../ui";
-import type { CurrentDesign } from "./createState";
+import { Button, Dialog, Notice, Switch, TextField, useCopyText } from "../../ui";
+import { isLongLink } from "./link";
 import messages from "./messages";
 import { type SharedContent, type SharedDesign, shareableContent } from "./shared";
 import { type SmallLogoState, useShareLink, useSmallLogo } from "./useShareLink";
@@ -22,9 +24,20 @@ function contentHint(given: SharedContent | undefined, shareable: SharedContent 
   return given ? messages.keys.includeContentInvalid : messages.keys.includeContentOff;
 }
 
-function logoHint(t: ReturnType<typeof useT>, state: SmallLogoState): string {
+const LENGTH_STEP = 100;
+
+/** What the logo costs the link, said before it is switched on. */
+function logoHint(
+  t: ReturnType<typeof useT>,
+  state: SmallLogoState,
+  extra: number | undefined,
+): string {
   if (state.status === "ready") {
     const { side, bytes } = state.small;
+    if (extra !== undefined) {
+      const chars = formatNumber(t.locale, Math.ceil(extra / LENGTH_STEP) * LENGTH_STEP);
+      return t(messages.keys.includeLogoLength, { chars, size: side });
+    }
     return t(messages.keys.includeLogoHint, { size: side, kb: Math.round(bytes / 102.4) / 10 });
   }
   return state.status === "too_large" ? t(messages.keys.includeLogoTooBig) : "";
@@ -41,27 +54,23 @@ export function ShareDialog({
   const [withContent, setWithContent] = useState(false);
   const [withLogo, setWithLogo] = useState(false);
   const small = useSmallLogo(source.logo);
-  const logo = withLogo && small.status === "ready" ? small.small.logo : undefined;
+  const smallLogo = small.status === "ready" ? small.small.logo : undefined;
 
-  const shared = useMemo<SharedDesign>(
-    () => ({
-      design: source.design,
-      ...(withContent && content && { content }),
-      ...(logo && { logo }),
-    }),
-    [source.design, withContent, content, logo],
+  const plain = useMemo<SharedDesign>(
+    () => ({ design: source.design, ...(withContent && content && { content }) }),
+    [source.design, withContent, content],
   );
-  const link = useShareLink(shared);
+  const logoed = useMemo<SharedDesign>(
+    () => (smallLogo ? { ...plain, logo: smallLogo } : plain),
+    [plain, smallLogo],
+  );
+  const plainLink = useShareLink(plain);
+  const logoLink = useShareLink(logoed);
+  const logo = withLogo ? smallLogo : undefined;
+  const link = logo ? logoLink : plainLink;
+  const extra = smallLogo && plainLink && logoLink ? logoLink.length - plainLink.length : undefined;
 
-  async function copy(): Promise<void> {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      showToast({ message: t(messages.keys.copied) });
-    } catch {
-      showToast({ message: t(messages.keys.copyFailed) });
-    }
-  }
+  const copyText = useCopyText();
 
   return (
     <Dialog
@@ -70,7 +79,14 @@ export function ShareDialog({
       title={t(messages.keys.shareTitle)}
       closeLabel={t(app.keys.close)}
       actions={
-        <Button variant="primary" icon="copy" disabled={!link} onClick={() => void copy()}>
+        <Button
+          variant="primary"
+          icon="copy"
+          disabled={!link}
+          onClick={() => {
+            if (link) void copyText(link);
+          }}
+        >
           {t(messages.keys.copy)}
         </Button>
       }
@@ -89,7 +105,7 @@ export function ShareDialog({
         {source.logo && (
           <Switch
             label={t(messages.keys.includeLogo)}
-            hint={logoHint(t, small) || t(messages.keys.noLogoNote)}
+            hint={logoHint(t, small, extra) || t(messages.keys.noLogoNote)}
             checked={Boolean(logo)}
             disabled={small.status !== "ready"}
             onCheckedChange={setWithLogo}
@@ -99,6 +115,9 @@ export function ShareDialog({
           <Notice tone="caution">{t(messages.keys.contentWarning)}</Notice>
         ) : (
           <Notice tone="info">{t(messages.keys.styleOnly)}</Notice>
+        )}
+        {link && isLongLink(link) && (
+          <Notice tone="caution">{t(messages.keys.longLink, { count: link.length })}</Notice>
         )}
         <TextField
           label={t(messages.keys.linkLabel)}

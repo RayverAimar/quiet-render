@@ -1,0 +1,392 @@
+.style-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+/* Every part's name whole on a phone: the tabs wrap instead of scrolling under a fade. */
+.style-sheet .ui-tabs__list {
+  flex-wrap: wrap;
+  mask-image: none;
+}
+
+.style-sheet__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.create-style__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.create-style__head .create-question {
+  margin: 0;
+}
+
+.create-style__status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.create-style > .create-style__status {
+  margin-block: var(--sp-1) var(--sp-3);
+}
+
+/* Asks once, after a type change, whether the caption still belongs. */
+.caption-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+}
+
+.caption-review__question {
+  flex: 1 1 14rem;
+}
+
+.caption-review__actions {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.style-count {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.create-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.create-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: var(--sp-1-5) var(--sp-4) var(--sp-1-5) var(--sp-1-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  text-align: start;
+  transition-property: background-color, scale, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+.create-pill:active {
+  scale: 0.97;
+}
+
+.create-pill[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.create-pill--quiet {
+  padding-inline-start: var(--sp-4);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--active-strong);
+}
+
+@media (hover: hover) {
+  .create-pill:hover {
+    background: var(--hover-soft);
+  }
+
+  .create-pill--quiet:hover {
+    background: var(--surface);
+  }
+}
+
+.create-pill__visual {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  padding: 2px;
+  border-radius: var(--radius-chip);
+  background: var(--code-plate);
+  color: var(--code-ink);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+.create-pill__visual > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.create-pill__swatch {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.create-pill__frame {
+  width: 70%;
+  height: 80%;
+  border: 3px solid currentcolor;
+  border-radius: var(--radius-xs);
+}
+
+.create-pill__frame--rounded-border {
+  border-radius: var(--radius-sm);
+}
+
+.create-pill__frame--banner-bottom {
+  border-bottom-width: 9px;
+}
+
+.create-pill__frame--banner-top {
+  border-top-width: 9px;
+}
+
+.create-pill__frame--ticket {
+  border-style: dashed;
+}
+
+.create-pill__icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.create-pill__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.create-pill__text small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.create-pill__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.create-pill__changed {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.create-panel {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-5) var(--sp-6);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* A panel's content arrives with a short rise, whether it opens or replaces another. */
+.create-panel__body {
+  display: grid;
+  gap: var(--sp-4);
+  animation: create-rise var(--dur-slow) var(--ease-out);
+}
+
+.create-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+}
+
+.create-panel__title {
+  font-size: var(--fs-xl);
+}
+
+.style-stack,
+.style-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.style-stack {
+  gap: var(--sp-6);
+}
+
+.style-section__title {
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.style-contrast,
+.style-action {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+
+.style-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2);
+}
+
+/* Ten templates in two even rows of five, so none is left alone and the shapes stay in view. */
+.style-templates .ui-tiles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.style-templates .ui-tiles__face {
+  font-size: var(--fs-xs);
+}
+
+.style-templates {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.style-templates__compare {
+  justify-self: end;
+  font-size: var(--fs-sm);
+}
+
+/* Compare: two to a row, big enough to tell the looks apart on the person's own code. */
+.style-templates--large .ui-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.style-templates--large .ui-tiles__face {
+  font-size: var(--fs-sm);
+}
+
+.style-shapes.ui-tiles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.style-shapes--three.ui-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.style-shapes .ui-tiles__face {
+  padding-inline: var(--sp-1);
+  font-size: var(--fs-xs);
+}
+
+.style-fonts.ui-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.style-fonts .ui-tiles__face {
+  padding: var(--sp-2) var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.style-font {
+  width: 100%;
+  height: 2.25rem;
+  fill: currentcolor;
+}
+
+/* Six frames split evenly at every width, so none is left alone on a row. */
+.style-frames .ui-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.style-templates .ui-tiles__face,
+.style-frames .ui-tiles__face {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--sp-2);
+}
+
+.style-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-chip);
+  background: var(--code-plate);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+.style-thumb__code {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.style-thumb__code--arrives {
+  animation: create-fade-in var(--dur) var(--ease-out);
+}
+
+@keyframes create-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.style-logo {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+
+.style-logo__image {
+  width: 5rem;
+  height: 5rem;
+  padding: var(--sp-2);
+  object-fit: contain;
+  border-radius: var(--radius-tile);
+  background: var(--code-plate);
+  outline: 1px solid var(--image-outline);
+  outline-offset: -1px;
+}
+
+.style-logo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+@media (min-width: 1600px) {
+  .create-pill {
+    min-height: 3.5rem;
+  }
+
+  .create-pill__visual {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

@@ -1,6 +1,6 @@
-import { checkStatic } from "@quiet-render/check";
+import { checkStatic, THRESHOLDS } from "@quiet-render/check";
 import { encodeText } from "@quiet-render/encoder";
-import { type Design, defaultDesign, PRESET_IDS, PRESETS } from "@quiet-render/render";
+import { type Design, defaultDesign, logoUsage, PRESET_IDS, PRESETS } from "@quiet-render/render";
 import { expect, test } from "vitest";
 import { factsFor } from "./facts";
 
@@ -55,6 +55,24 @@ test("a logo reports its share of the budget and the largest size that fits", ()
   expect(facts?.maxSizeRatio).toBeLessThan(0.3);
   const small = factsFor({ ...defaultDesign, logo: { ...logo, sizeRatio: 0.1 } }, qr).logo;
   expect(small?.usage).toBeLessThanOrEqual(1);
+});
+
+test("the quiet size is the largest one the check no longer flags", () => {
+  const logo = {
+    assetId: "brand",
+    sizeRatio: 0.3,
+    padding: 1,
+    shape: "square",
+    clearModules: true,
+  } as const;
+  const quiet = factsFor({ ...defaultDesign, logo }, qr).logo?.quietSizeRatio ?? 0;
+  expect(quiet).toBeGreaterThan(0);
+  expect(logoUsage(qr, { ...logo, sizeRatio: quiet })).toBeLessThan(THRESHOLDS.logoWarning);
+  expect(logoUsage(qr, { ...logo, sizeRatio: quiet + 0.001 })).toBeGreaterThanOrEqual(
+    THRESHOLDS.logoWarning,
+  );
+  const fixed = factsFor({ ...defaultDesign, logo: { ...logo, sizeRatio: quiet } }, qr).logo;
+  expect(fixed?.quietSizeRatio).toBeUndefined();
 });
 
 test.each(PRESET_IDS)("the %s preset yields facts the static check accepts", (id) => {

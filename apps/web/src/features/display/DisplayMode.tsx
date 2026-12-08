@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useT } from "../../i18n/locale";
 import { TOUCH, useMediaQuery } from "../../lib/useMediaQuery";
 import { useObjectUrl } from "../../lib/useObjectUrl";
-import { useModal } from "../../ui/useModal";
+import { useModal } from "../../ui";
 import messages from "./messages";
 import { useFullscreen } from "./useFullscreen";
 import { useWakeLock } from "./useWakeLock";
@@ -25,11 +25,12 @@ export function DisplayMode({ open, onClose, svg, alt }: DisplayModeProps) {
   useWakeLock(open);
   const touch = useMediaQuery(TOUCH);
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape and the exit button are the keyboard path
     <dialog
       ref={modal.ref}
       onCancel={modal.onCancel}
       onClick={onClose}
+      onKeyDown={modal.onKeyDown}
+      aria-modal={modal["aria-modal"]}
       className="display"
       aria-labelledby={titleId}
     >

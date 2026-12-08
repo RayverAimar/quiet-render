@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
+import "./style.css";
 
 interface SectionProps {
   readonly title: string;
   readonly children: ReactNode;
 }
 
-/** A titled group of controls inside a style tab. */
 export function Section({ title, children }: SectionProps) {
   return (
     <section className="style-section">

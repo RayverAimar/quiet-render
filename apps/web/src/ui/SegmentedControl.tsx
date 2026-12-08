@@ -1,3 +1,4 @@
+import { cx } from "../lib/cx";
 import { RadioOptions, type RadioOptionsProps } from "./RadioOptions";
 import "./SegmentedControl.css";
 
@@ -10,8 +11,14 @@ interface SegmentedControlProps<T extends string> extends RadioOptionsProps<T> {
 export function SegmentedControl<T extends string>({
   size = "md",
   block = false,
+  className,
   ...group
 }: SegmentedControlProps<T>) {
-  const modifiers = `${size === "sm" ? "ui-segmented--sm" : ""} ${block ? "ui-segmented--block" : ""}`;
-  return <RadioOptions {...group} block="ui-segmented" className={modifiers.trim() || undefined} />;
+  return (
+    <RadioOptions
+      {...group}
+      block="ui-segmented"
+      className={cx(size === "sm" && "ui-segmented--sm", block && "ui-segmented--block", className)}
+    />
+  );
 }

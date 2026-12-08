@@ -1,14 +1,10 @@
-import {
-  DataTooLongError,
-  type EncodeOptions,
-  encodeText,
-  getVersionCapacity,
-} from "@quiet-render/encoder";
-import { type Issue, text, url, type Warning } from "@quiet-render/payloads";
+import { type EncodeOptions, fitsLargest } from "@quiet-render/encoder";
+import { type Campaign, type Issue, text, url, type Warning } from "@quiet-render/payloads";
 import type { Table } from "../csv/parse";
+import { FORM_SPECS, type FormKind, type FormMapping, rowDraft, rowIsBlank } from "./forms";
 import { fillTemplate } from "./template";
 
-export type ContentKind = "url" | "text";
+export type ContentKind = "url" | "text" | FormKind;
 
 export type ContentSource =
   | { readonly mode: "column"; readonly column: number }
@@ -17,6 +13,10 @@ export type ContentSource =
 export interface Mapping {
   readonly kind: ContentKind;
   readonly source: ContentSource;
+  /** Added to every link; a `utm_` parameter a link already has is kept. */
+  readonly campaign: Campaign;
+  /** Columns and fixed choices of the wifi and contact kinds. */
+  readonly form: FormMapping;
   /** Column whose cell names the file; `null` numbers the files. */
   readonly nameColumn: number | null;
   /** Column printed under each code on the label sheet; `null` prints none. */
@@ -58,13 +58,14 @@ interface Built {
   readonly notes: Warning[];
 }
 
-function build(kind: ContentKind, raw: string): Built {
-  const issues = kind === "url" ? url.validate({ url: raw }) : text.validate({ text: raw });
+function fromCodec(
+  issues: readonly Issue[],
+  built: () => { payload: string; warnings: readonly Warning[] },
+): Built {
   if (issues.length > 0) {
     return { payload: "", problems: issues.map((issue) => ({ code: "issue", issue })), notes: [] };
   }
-  const { payload, warnings } =
-    kind === "url" ? url.build({ url: raw }) : text.build({ text: raw });
+  const { payload, warnings } = built();
   return {
     payload,
     problems: warnings
@@ -74,22 +75,21 @@ function build(kind: ContentKind, raw: string): Built {
   };
 }
 
-/** Whether the payload fits a version 40 symbol; byte mode is the worst case, so most need no encode. */
+function buildText(mapping: Mapping, raw: string): Built {
+  if (mapping.kind === "url") {
+    const input = { url: raw, campaign: mapping.campaign };
+    return fromCodec(url.validate(input), () => url.build(input));
+  }
+  return fromCodec(text.validate({ text: raw }), () => text.build({ text: raw }));
+}
+
+function buildForm(kind: FormKind, mapping: Mapping, row: readonly string[]): Built {
+  const { issues, payload, warnings } = FORM_SPECS[kind].compile(rowDraft(kind, mapping.form, row));
+  return fromCodec(issues, () => ({ payload, warnings }));
+}
+
 export function makeFitCheck(options: EncodeOptions): (payload: string) => boolean {
-  const ecl = options.ecl ?? "M";
-  // Two bytes of slack for the ECI header a non-ASCII payload adds.
-  const sure = getVersionCapacity(40, ecl, "byte") - 2;
-  const encoder = new TextEncoder();
-  return (payload) => {
-    if (encoder.encode(payload).length <= sure) return true;
-    try {
-      encodeText(payload, options);
-      return true;
-    } catch (error) {
-      if (error instanceof DataTooLongError) return false;
-      throw error;
-    }
-  };
+  return (payload) => fitsLargest(payload, options);
 }
 
 export function analyzeRows(
@@ -100,13 +100,18 @@ export function analyzeRows(
   const firstSeen = new Map<string, number>();
   return table.rows.map((row, n) => {
     const number = n + 1;
-    const raw = rawContent(table, row, mapping.source);
+    const { kind } = mapping;
+    const form = kind === "wifi" || kind === "vcard" ? kind : undefined;
+    const raw = form ? "" : rawContent(table, row, mapping.source);
+    const blank = form ? rowIsBlank(form, mapping.form, row) : raw === "";
     const name = cell(row, mapping.nameColumn);
     const caption = cell(row, mapping.captionColumn) ?? "";
-    if (raw === "") {
+    if (blank) {
       return { number, payload: "", name, caption, problems: [{ code: "empty" }], notes: [] };
     }
-    const { payload, problems, notes } = build(mapping.kind, raw);
+    const { payload, problems, notes } = form
+      ? buildForm(form, mapping, row)
+      : buildText(mapping, raw);
     if (payload !== "") {
       const first = firstSeen.get(payload);
       if (first === undefined) firstSeen.set(payload, number);

@@ -1,199 +1,236 @@
-import { useMemo, useState } from "react";
-import { useQr } from "../../engine/useQr";
-import { useScanCheck } from "../../engine/useScanCheck";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { hrefFor } from "../../app/router";
+import { content as contentMessages } from "../../content/messages";
+import { settledVerdict } from "../../design/status";
+import { exportGate } from "../../design/verdict";
+import type { ScanCheck } from "../../engine/useScanCheck";
 import { useT } from "../../i18n/locale";
 import { app } from "../../i18n/messages/app";
-import { useInView } from "../../lib/useInView";
 import { DESKTOP, useMediaQuery } from "../../lib/useMediaQuery";
-import { Button, Notice, Page, Switch } from "../../ui";
+import { Page, PageAnnouncement, Popover, Sheet, Switch } from "../../ui";
 import { ShowToScan } from "../display/ShowToScan";
-import { hasDanger, isBlank } from "./content/build";
+import { CreateDock } from "./CreateDock";
 import { ContentForm } from "./content/ContentForm";
 import { ContentNotices } from "./content/ContentNotices";
-import { fileTitle } from "./content/spec";
-import { TypeChips } from "./content/TypeChips";
-import { useContent } from "./content/useContent";
-import { pixelSize, purposeOf, widthMm } from "./editor/output";
-import { type Session, SessionContext } from "./editor/session";
-import { EditorContext, useEditorState } from "./editor/useEditor";
-import { useUndoShortcuts } from "./editor/useUndoShortcuts";
-import { ExportBar } from "./export/ExportBar";
-import { useExport } from "./export/useExport";
+import { TypePicker } from "./content/TypePicker";
+import { SessionContext } from "./editor/session";
+import { EditorContext } from "./editor/useEditor";
+import {
+  DownloadButton,
+  ExportCard,
+  type ExportChoice,
+  ExportStatus,
+  ExportSummaryButton,
+} from "./export/ExportControls";
+import type { ExportFormat } from "./export/produce";
+import { exportBlock } from "./export/reasons";
 import messages from "./messages";
-import { content as contentMessages } from "./messages/content";
+import { exporting } from "./messages/export";
 import { route } from "./messages/route";
+import { style as styleMessages } from "./messages/style";
 import { ArrivalNotice } from "./preview/ArrivalNotice";
-import { EditorActions } from "./preview/EditorActions";
 import { FindingsDialog } from "./preview/FindingsDialog";
-import { Glance } from "./preview/Glance";
+import { KeepActions } from "./preview/KeepActions";
 import { Preview } from "./preview/Preview";
-import { ScanStatus, ScanSummary } from "./preview/ScanStatus";
-import { SpecSheet } from "./preview/SpecSheet";
+import { PeekContext } from "./preview/peek";
 import { UndoRedo } from "./preview/UndoRedo";
-import { useArrival } from "./preview/useArrival";
-import { StylePanel } from "./style/StylePanel";
-import type { StyleTab } from "./style/StyleTabs";
+import { VerdictLine } from "./preview/VerdictLine";
+import { CaptionReview } from "./style/CaptionReview";
+import type { StylePart } from "./style/parts";
+import { StyleSection } from "./style/StyleSection";
+import { StyleSheet } from "./style/StyleSheet";
+import { useCreateSession } from "./useCreateSession";
 import "./create.css";
-
-const ALT_NAME_LENGTH = 80;
-
-const clip = (text: string): string =>
-  text.length > ALT_NAME_LENGTH ? `${text.slice(0, ALT_NAME_LENGTH).trimEnd()}…` : text;
 
 export default function CreatePage() {
   const t = useT();
   const desktop = useMediaQuery(DESKTOP);
-  const contentEditor = useContent();
-  const editor = useEditorState();
-  useUndoShortcuts(editor);
-  const { spec, draft, content } = contentEditor;
-  const { design, output, logo } = editor;
-  const { payload } = content;
-  const [arrival, dismissArrival] = useArrival(editor, contentEditor);
+  const {
+    contentEditor,
+    editor,
+    arrival,
+    dismissArrival,
+    peek,
+    peekControls,
+    acknowledged,
+    acknowledge,
+    session,
+    shareable,
+    exporter,
+  } = useCreateSession();
+  const { spec, content } = contentEditor;
+  const { qr, check, risky, alt } = session;
 
-  const purpose = purposeOf(output);
-  const qr = useQr(payload, design, { purpose, logo });
-  const printSideMm =
-    purpose === "print" && qr.info
-      ? (widthMm(output) * qr.info.symbolModules) / qr.info.widthModules
-      : undefined;
-  const check = useScanCheck(payload, design, {
-    purpose,
-    printSideMm,
-    width: pixelSize(output).width,
-    logo,
-    enabled: qr.status !== "too_long",
-  });
-
-  const risky = hasDanger(content);
-  const [acknowledgedFor, setAcknowledgedFor] = useState<string>();
-  const acknowledged = payload !== "" && acknowledgedFor === payload;
-
-  const name = spec.name(draft).trim();
-  const type = t(spec.label);
-  const alt = name
-    ? t(messages.keys.previewAlt, { type, name: clip(name) })
-    : t(messages.keys.previewAltType, { type });
-  const session = useMemo<Session>(
-    () => ({ payload, qr, check, risky, alt }),
-    [payload, qr, check, risky, alt],
-  );
-  const title = fileTitle(spec, draft);
-  const shareable = useMemo(
-    () => (payload ? { type: spec.type, draft } : undefined),
-    [payload, spec.type, draft],
-  );
-  const exporter = useExport(
-    useMemo(
-      () => ({ text: payload, title, design, output, logo }),
-      [payload, title, design, output, logo],
-    ),
-  );
-
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [tab, setTab] = useState<StyleTab>("templates");
+  const [format, setFormat] = useState<ExportFormat>("png");
+  const [panel, setPanel] = useState<StylePart>();
+  const [sheetPart, setSheetPart] = useState<StylePart>();
+  const [exportOpen, setExportOpen] = useState(false);
   const [findingsOpen, setFindingsOpen] = useState(false);
+  const exportCardId = useId();
+  const acknowledgeId = useId();
+  const focusAcknowledge = () => {
+    const box = document.getElementById(acknowledgeId);
+    box?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: "center" });
+  };
+  const summaryButton = useRef<HTMLButtonElement>(null);
+  const stageActions = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLElement>(null);
   const openFindings = () => setFindingsOpen(true);
   const { state: exportState } = exporter;
   const fileReport =
     exportState.status === "confirm" || exportState.status === "blocked"
       ? exportState.report
       : undefined;
-  const [previewRef, previewInView] = useInView<HTMLDivElement>();
-  const glance = !desktop && !previewInView && qr.svg !== undefined;
-  // On desktop the notes sit under the content, so they come before the result in focus order.
-  const notes = (
-    <div className="create__notes">
-      <Notice tone="info">{t(app.keys.privacy)}</Notice>
-      <Notice tone="info">{t(messages.keys.staticNote)}</Notice>
-      <Switch
-        label={t(contentMessages.keys.remember)}
-        hint={t(contentMessages.keys.rememberHint)}
-        checked={contentEditor.remembered}
-        onCheckedChange={contentEditor.setRemembered}
-      />
+  // One voice for the verdict: the file's while its findings are open, else the live one.
+  const announced: ScanCheck =
+    findingsOpen && fileReport ? { status: "done", report: fileReport } : check;
+  const liveGate = check.status === "done" ? exportGate(check.report.verdict) : "open";
+  const choice: ExportChoice = {
+    exporter,
+    format,
+    block: exportBlock({
+      content,
+      qr: qr.status,
+      needsAcknowledgement: risky && !acknowledged,
+      blocked: liveGate === "blocked",
+    }),
+    liveGate,
+    onReview: openFindings,
+  };
+
+  const preview = <Preview content={content} peek={peek} />;
+  const verdict = (
+    <VerdictLine
+      content={content}
+      peeking={peek !== undefined}
+      onFindings={openFindings}
+      onSize={() => setExportOpen(true)}
+    />
+  );
+  const card = <ExportCard {...choice} onFormatChange={setFormat} />;
+  const remember = (
+    <Switch
+      label={t(contentMessages.keys.remember)}
+      hint={t(
+        contentEditor.remembered
+          ? contentMessages.keys.rememberHintOn
+          : contentMessages.keys.rememberHint,
+      )}
+      checked={contentEditor.remembered}
+      onCheckedChange={contentEditor.setRemembered}
+    />
+  );
+  const peekStage: ReactNode = (
+    <div className="create-stage create-stage--peek">
+      {preview}
+      {verdict}
     </div>
   );
 
   return (
-    <Page title={t(route.keys.title)} lead={t(app.keys.tagline)}>
+    <Page title={t(route.keys.title)}>
       <EditorContext value={editor}>
         <SessionContext value={session}>
-          <div className="create">
-            <section className="create__content">
-              <TypeChips value={spec.type} onValueChange={contentEditor.selectType} />
-              <ContentForm editor={contentEditor} />
-              <ContentNotices
-                spec={spec}
-                content={content}
-                acknowledged={acknowledged}
-                onAcknowledge={(on) => setAcknowledgedFor(on ? payload : undefined)}
-              />
-            </section>
-
-            {desktop && notes}
-
-            <section className="create__result" aria-label={t(messages.keys.previewTitle)}>
-              {arrival && <ArrivalNotice arrival={arrival} onDismiss={dismissArrival} />}
-              <div ref={previewRef}>
-                <Preview content={content} sample={arrival !== undefined && isBlank(spec, draft)} />
+          <PeekContext value={peekControls}>
+            <div className="create">
+              <div className="create__side">
+                <TypePicker value={spec.type} onValueChange={contentEditor.selectType} />
+                <CaptionReview type={spec.type} />
+                <ContentForm editor={contentEditor} />
+                <ContentNotices
+                  spec={spec}
+                  content={content}
+                  acknowledged={acknowledged}
+                  onAcknowledge={acknowledge}
+                  acknowledgeId={acknowledgeId}
+                />
+                <div className="create-remember">{remember}</div>
+                {desktop && <StyleSection open={panel} onOpenChange={setPanel} />}
+                <KeepActions content={shareable} />
+                <p className="create__promise">
+                  {t(app.keys.promise)} <a href={hrefFor("/about")}>{t(app.keys.promiseCheck)}</a>
+                </p>
               </div>
-              <div className="create__verdict">
-                <ScanStatus onOpen={openFindings} />
-                <div className="create__tools">
-                  <UndoRedo />
-                  <ShowToScan svg={qr.svg} alt={alt} />
-                  <EditorActions content={shareable} />
+
+              <section
+                ref={stage}
+                className="create-stage"
+                aria-label={t(messages.keys.previewTitle)}
+              >
+                <div className="create-stage__bar">
+                  {qr.svg && !choice.block && <ShowToScan svg={qr.svg} alt={alt} />}
+                  {!desktop && <UndoRedo className="create-stage__undo" />}
                 </div>
-              </div>
-              {qr.svg !== undefined && <ScanSummary />}
+                {arrival && <ArrivalNotice arrival={arrival} onDismiss={dismissArrival} />}
+                {preview}
+                {verdict}
+                {desktop && (
+                  <div className="create-stage__export">
+                    <ExportStatus {...choice} />
+                    <div ref={stageActions} className="create-stage__actions" data-toast-avoid>
+                      <DownloadButton {...choice} onAcknowledgeFirst={focusAcknowledge} />
+                      <div className="export-anchor">
+                        <ExportSummaryButton
+                          open={exportOpen}
+                          controls={exportCardId}
+                          buttonRef={summaryButton}
+                          onToggle={() => setExportOpen((open) => !open)}
+                        />
+                        <Popover
+                          open={exportOpen}
+                          onClose={() => setExportOpen(false)}
+                          id={exportCardId}
+                          label={t(exporting.keys.options)}
+                          anchor={summaryButton}
+                          within={stageActions}
+                          className="export-popover"
+                        >
+                          {card}
+                        </Popover>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {!desktop && (
+                <>
+                  <CreateDock
+                    choice={choice}
+                    stage={stage}
+                    onStyle={() => setSheetPart("look")}
+                    onOptions={() => setExportOpen(true)}
+                    onAcknowledgeFirst={focusAcknowledge}
+                  />
+                  <StyleSheet part={sheetPart} onPartChange={setSheetPart} peek={peekStage} />
+                  <Sheet
+                    open={exportOpen}
+                    onClose={() => setExportOpen(false)}
+                    title={t(exporting.keys.options)}
+                    closeLabel={t(styleMessages.keys.done)}
+                    closeAsText
+                    peek={peekStage}
+                    actions={
+                      <div className="export-sheet__actions">
+                        <ExportStatus {...choice} acknowledge={acknowledge} />
+                        <DownloadButton {...choice} wide />
+                      </div>
+                    }
+                  >
+                    {card}
+                  </Sheet>
+                </>
+              )}
+
               <FindingsDialog
                 open={findingsOpen}
                 onClose={() => setFindingsOpen(false)}
                 fileReport={fileReport}
               />
-              <div className="create__dock" data-viewport-edge="bottom">
-                {glance && <Glance content={content} onOpen={openFindings} />}
-                <ExportBar
-                  onReview={openFindings}
-                  exporter={exporter}
-                  ready={qr.status === "ready" || qr.status === "rendering"}
-                  needsAcknowledgement={risky && !acknowledged}
-                  leading={(compact) =>
-                    !desktop && (
-                      <Button
-                        icon="sliders"
-                        className="export-bar__customize"
-                        aria-label={t(messages.keys.customize)}
-                        onClick={() => setSheetOpen(true)}
-                      >
-                        {!compact && (
-                          <span className="export-bar__customize-label">
-                            {t(messages.keys.customize)}
-                          </span>
-                        )}
-                      </Button>
-                    )
-                  }
-                />
-              </div>
-              {qr.info && <SpecSheet info={qr.info} />}
-            </section>
-
-            <StylePanel
-              open={sheetOpen}
-              onClose={() => setSheetOpen(false)}
-              tab={tab}
-              onTabChange={setTab}
-              glance={
-                <Glance content={content}>
-                  <UndoRedo />
-                </Glance>
-              }
-            />
-
-            {!desktop && notes}
-          </div>
+              <PageAnnouncement message={settledVerdict(t, announced, session)} />
+            </div>
+          </PeekContext>
         </SessionContext>
       </EditorContext>
     </Page>

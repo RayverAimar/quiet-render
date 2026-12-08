@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cleanLogo } from "../create/style/processLogo";
+import { cleanLogo } from "../../design/processLogo";
 import { decodeShared, type ReadLinkResult } from "./link";
 
 async function readLink(fragment: string): Promise<ReadLinkResult> {

@@ -1,0 +1,28 @@
+.content-form__aside {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.content-form__need {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.content-form__reveal {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .content-form__reveal:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

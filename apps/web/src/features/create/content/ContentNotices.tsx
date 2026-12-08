@@ -1,15 +1,18 @@
+import { type Content, hasDanger } from "../../../content/build";
+import { IssueList } from "../../../content/IssueList";
+import { content as messages } from "../../../content/messages";
+import type { ContentSpec } from "../../../content/spec";
+import { WarningList } from "../../../content/WarningList";
 import { useT } from "../../../i18n/locale";
-import { content as messages } from "../messages/content";
-import { type Content, hasDanger } from "./build";
-import { IssueList } from "./IssueList";
-import type { ContentSpec } from "./spec";
-import { WarningList } from "./WarningList";
+import "./content.css";
 
 interface ContentNoticesProps {
   readonly spec: ContentSpec;
   readonly content: Content;
   readonly acknowledged: boolean;
   readonly onAcknowledge: (acknowledged: boolean) => void;
+  /** Lets Download send focus to the acknowledgement. */
+  readonly acknowledgeId?: string;
 }
 
 /** What is not about one field: the refusal, whole-payload problems and the risk acknowledgement. */
@@ -18,6 +21,7 @@ export function ContentNotices({
   content,
   acknowledged,
   onAcknowledge,
+  acknowledgeId,
 }: ContentNoticesProps) {
   const t = useT();
   if (content.refused) {
@@ -37,8 +41,9 @@ export function ContentNotices({
       <IssueList issues={general} />
       <WarningList warnings={loose} />
       {hasDanger(content) && (
-        <label className="content-acknowledge">
+        <label className="content-acknowledge" data-toast-avoid>
           <input
+            id={acknowledgeId}
             type="checkbox"
             checked={acknowledged}
             onChange={(event) => onAcknowledge(event.target.checked)}

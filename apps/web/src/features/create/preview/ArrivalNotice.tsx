@@ -2,6 +2,7 @@ import { useT } from "../../../i18n/locale";
 import { Button, IconButton, Notice } from "../../../ui";
 import shareMessages from "../../share/messages";
 import type { Arrival } from "./useArrival";
+import "./preview.css";
 
 interface ArrivalNoticeProps {
   readonly arrival: Arrival;

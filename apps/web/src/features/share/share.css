@@ -42,10 +42,9 @@
   display: grid;
   gap: var(--sp-2);
   margin: 0;
-  padding: var(--sp-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: var(--sp-4);
+  border-radius: var(--radius-tile);
+  background: var(--raised);
 }
 
 .share-review__field {

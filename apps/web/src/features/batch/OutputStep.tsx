@@ -1,8 +1,8 @@
 import type { Purpose } from "@quiet-render/render";
+import type { ExportGate } from "../../design/verdict";
 import { useT } from "../../i18n/locale";
 import { Notice } from "../../ui";
-import type { ExportGate } from "../create/preview/verdict";
-import type { CurrentDesign } from "./hooks/useCurrentDesign";
+import type { BatchDesign } from "./hooks/useBatchDesign";
 import { useJob } from "./hooks/useJob";
 import messages from "./messages";
 import { LabelsPanel } from "./output/LabelsPanel";
@@ -20,7 +20,7 @@ interface OutputStepProps {
   readonly format: ZipFormat;
   readonly onFormatChange: (format: ZipFormat) => void;
   readonly captions: boolean;
-  readonly current: CurrentDesign;
+  readonly current: BatchDesign;
   readonly purpose: Purpose;
   readonly gate: ExportGate;
   readonly stale: boolean;

@@ -9,9 +9,9 @@
   z-index: var(--z-toast);
   top: var(--sp-2);
   left: var(--sp-2);
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 600;
@@ -26,24 +26,31 @@
   position: sticky;
   z-index: var(--z-bar);
   top: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  height: var(--topbar-h);
-  padding-inline: var(--sp-4) var(--sp-2);
   background: var(--ground);
 }
 
-.shell__brand {
+/* One container for the bar and every page, so their edges line up at any width. */
+.shell__bar-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-2) var(--sp-6);
+  max-width: var(--page-max);
+  min-height: var(--topbar-h);
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+
+.shell__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  min-height: var(--control-h);
+  border-radius: var(--radius-pill);
   color: var(--text);
   font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-brand);
+  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -51,82 +58,95 @@
 .shell__tools {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
+  margin-inline-start: auto;
 }
 
-/* Phone: the destinations sit under the thumb, in a bar on the frame's tint. */
-.shell__nav {
-  position: fixed;
-  z-index: var(--z-bar);
-  inset: auto 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--border);
+.shell__nav,
+.shell__language {
+  display: none;
+}
+
+.shell__menu-button {
+  min-height: var(--control-h);
+  padding: 0 var(--sp-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* The phone menu: the whole screen, large serif links, the promise at the foot. */
+.shell__menu {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0 var(--page-pad) calc(var(--sp-8) + env(safe-area-inset-bottom));
+  border: 0;
   background: var(--ground);
+  color: var(--text);
 }
 
-.shell__links {
-  display: flex;
-  height: var(--bottombar-h);
-}
-
-.shell__link-item {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.shell__link {
-  position: relative;
+.shell__menu[open] {
   display: flex;
   flex-direction: column;
+  animation: shell-fade var(--dur-slow) var(--ease);
+}
+
+.shell__menu-head {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 100%;
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 500;
+  justify-content: space-between;
+  min-height: var(--topbar-h);
+}
+
+.shell__menu-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-brand);
+}
+
+.shell__menu-nav-list {
+  display: grid;
+  gap: var(--sp-1-5);
+  margin-top: var(--sp-6);
+}
+
+.shell__menu-nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0 var(--sp-5);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--fs-menu);
+  line-height: 1.1;
   text-decoration: none;
-  white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease);
 }
 
-.shell__link::after {
-  content: "";
-  position: absolute;
-  inset: -1px 25% auto;
-  height: 2px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
-}
-
-.shell__link[aria-current="page"] {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.shell__link[aria-current="page"]::after {
-  opacity: 1;
-}
-
-.shell__link:focus-visible {
-  outline-offset: -3px;
-}
-
-@media (forced-colors: active) {
-  .shell__link[aria-current="page"]::after {
-    forced-color-adjust: none;
-    background: Highlight;
-  }
-}
-
-.shell__sheet {
-  min-width: 0;
-  padding-bottom: calc(var(--bottombar-h) + env(safe-area-inset-bottom));
+.shell__menu-nav-link[aria-current="page"] {
   background: var(--surface);
 }
 
-.shell__sheet:focus {
+.shell__menu-foot {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-4);
+  margin-top: auto;
+}
+
+.shell__menu-promise {
+  color: var(--muted);
+}
+
+.shell__main {
+  min-width: 0;
+  container: page / inline-size;
+}
+
+.shell__main:focus {
   outline: none;
 }
 
@@ -135,57 +155,81 @@
   color: var(--muted);
 }
 
+@keyframes shell-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Tablets keep the language switch in the bar; only the sections fold into the menu. */
+@media (min-width: 600px) {
+  .shell__language {
+    display: block;
+  }
+}
+
 @media (min-width: 900px) {
-  .shell__bar {
-    justify-content: flex-start;
-    gap: var(--sp-8);
-    padding-inline: var(--sp-5) var(--sp-3);
-  }
-
-  /* Desktop: the same list moves into the frame's top bar as text tabs. */
   .shell__nav {
-    position: static;
-    align-self: stretch;
-    padding: 0;
-    border: 0;
+    display: block;
   }
 
-  .shell__links {
-    gap: var(--sp-1);
-    height: 100%;
-  }
-
-  .shell__link-item {
-    flex: none;
-  }
-
-  .shell__link {
-    padding-inline: var(--sp-3);
-    font-size: var(--fs-md);
-  }
-
-  .shell__link::after {
-    inset: auto var(--sp-3) 10px;
-  }
-
-  .shell__link-icon {
+  .shell__menu-button {
     display: none;
   }
 
-  .shell__tools {
-    margin-inline-start: auto;
+  .shell__nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
   }
 
-  .shell__sheet {
-    margin: 0 var(--sheet-inset) var(--sheet-inset);
-    padding-bottom: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sheet);
+  .shell__nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
+    padding: 0 var(--sp-4);
+    border-radius: var(--radius-pill);
+    color: var(--muted);
+    font-weight: 500;
+    text-decoration: none;
+    transition-property: background-color, color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease);
+  }
+
+  .shell__nav-link[aria-current="page"] {
+    background: var(--surface);
+    color: var(--text);
   }
 }
 
 @media (hover: hover) {
-  .shell__link:hover {
+  .shell__nav-link:hover {
+    background: var(--active);
     color: var(--text);
   }
+
+  .shell__nav-link[aria-current="page"]:hover {
+    background: var(--surface);
+  }
+
+  .shell__menu-nav-link:hover {
+    background: var(--active);
+  }
+}
+
+@media (forced-colors: active) {
+  .shell__nav-link[aria-current="page"],
+  .shell__menu-nav-link[aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Short windows: the bar scrolls away with the page instead of holding a slice of it. */
+:root[data-short] {
+  scroll-padding-top: var(--sp-2);
+}
+
+:root[data-short] .shell__bar {
+  position: static;
 }

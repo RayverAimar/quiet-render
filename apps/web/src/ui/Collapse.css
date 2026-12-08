@@ -1,0 +1,21 @@
+.ui-collapse {
+  transition-property: height, opacity;
+  transition-duration: var(--dur-slow), var(--dur);
+  transition-timing-function: var(--ease-out), var(--ease);
+}
+
+.ui-collapse[data-moving],
+.ui-collapse[data-open="false"] {
+  overflow: clip;
+}
+
+.ui-collapse[data-open="false"] {
+  opacity: 0;
+  transition-duration: var(--dur), var(--dur-exit);
+  transition-timing-function: var(--ease), var(--ease-in);
+}
+
+/* Fully closed, it leaves no gap in a grid or flex parent. */
+.ui-collapse[data-open="false"]:not([data-moving]) {
+  display: none;
+}

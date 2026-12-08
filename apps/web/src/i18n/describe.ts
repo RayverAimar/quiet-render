@@ -1,17 +1,32 @@
 import type { Finding, Fix } from "@quiet-render/check";
-import type { Issue, Warning } from "@quiet-render/payloads";
+import { COUNTRY_PLANS, type Issue, type Warning } from "@quiet-render/payloads";
 import { displayRatio } from "../lib/contrast";
-import type { Translate } from "./catalog";
-import { formatPercent, type MessageParams } from "./define";
-import { findings, fixes, labCases, matches, paints } from "./messages/check";
+import { plural, type Translate } from "./catalog";
+import { formatPercent, INTL_TAG, type Locale, type MessageParams } from "./define";
+import { findings, fixes, labCases, matches, moduleCounts, paints } from "./messages/check";
 import { issues, warnings } from "./messages/payloads";
 
 export function describeIssue(t: Translate, issue: Issue): string {
   return t(issues.keys[issue.code], issue.params);
 }
 
+/** "Peru (+51)": the country as people say it, with the code that was added. */
+export function phoneCountryName(locale: Locale, code: string): string {
+  const name = new Intl.DisplayNames([INTL_TAG[locale]], { type: "region" }).of(code) ?? code;
+  const plan = COUNTRY_PLANS[code as keyof typeof COUNTRY_PLANS];
+  return plan ? `${name} (+${plan.callingCode})` : name;
+}
+
+function warningParams(t: Translate, warning: Warning): MessageParams | undefined {
+  if (warning.code === "phone.default_country_applied" && warning.params) {
+    const { country } = warning.params;
+    return { country: phoneCountryName(t.locale, String(country)) };
+  }
+  return warning.params;
+}
+
 export function describeWarning(t: Translate, warning: Warning): string {
-  return t(warnings.keys[warning.code], warning.params);
+  return t(warnings.keys[warning.code], warningParams(t, warning));
 }
 
 function findingParams(t: Translate, finding: Finding): MessageParams {
@@ -30,6 +45,11 @@ function findingParams(t: Translate, finding: Finding): MessageParams {
       return {
         scale: formatPercent(t.locale, finding.params.scale),
         min: formatPercent(t.locale, finding.params.min),
+      };
+    case "quiet_zone_small":
+      return {
+        ...finding.params,
+        modules: plural(t, finding.params.modules, moduleCounts.keys.one, moduleCounts.keys.other),
       };
     case "advisory_decode_failed":
       return { decoder: finding.params.decoder, result: t(matches.keys[finding.params.result]) };

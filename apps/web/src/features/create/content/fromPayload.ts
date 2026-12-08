@@ -1,7 +1,7 @@
 import { type DetectedContent, detectContentType, type EventInput } from "@quiet-render/payloads";
-import { CONTENT } from "./registry";
-import type { ContentType, Draft } from "./spec";
-import { type ContentState, INITIAL_CONTENT } from "./state";
+import { CONTENT } from "../../../content/registry";
+import { type ContentType, type Draft, deviceZone, FLOATING_ZONE } from "../../../content/spec";
+import { type ContentState, INITIAL_CONTENT } from "../../../content/state";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -33,7 +33,7 @@ function eventDraft(input: EventInput): Partial<Draft> {
     endTime: allDay ? "" : end.time,
     location: input.location ?? "",
     description: input.description ?? "",
-    fixedZone: utc,
+    timeZone: utc ? deviceZone() || FLOATING_ZONE : FLOATING_ZONE,
   };
 }
 

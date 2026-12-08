@@ -1,10 +1,11 @@
 import { type Design, parseDesign } from "@quiet-render/render";
+import { buildContent, isBlank } from "../../content/build";
+import { CONTENT } from "../../content/registry";
+import { CONTENT_TYPES, type ContentType, type Draft } from "../../content/spec";
+import { restoreContent, storableContent } from "../../content/state";
 import type { LogoImage } from "../../engine/protocol";
+import { pngBase64 } from "../../lib/dataUri";
 import { storedFields } from "../../lib/store";
-import { buildContent, isBlank } from "../create/content/build";
-import { CONTENT } from "../create/content/registry";
-import { CONTENT_TYPES, type ContentType, type Draft } from "../create/content/spec";
-import { restoreContent, storableContent } from "../create/content/state";
 
 export interface SharedContent {
   readonly type: ContentType;
@@ -21,7 +22,6 @@ export interface SharedDesign {
 const LINK_VERSION = 1;
 export const MAX_LINK_LOGO_BYTES = 4096;
 
-const PNG_URI = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
 const MIN_ASPECT = 0.05;
 const MAX_ASPECT = 20;
 
@@ -32,7 +32,7 @@ export function base64Bytes(base64: string): number {
 export function parseLogoImage(value: unknown, maxBytes: number): LogoImage | undefined {
   const { uri, aspect } = storedFields<"uri" | "aspect">(value);
   if (typeof uri !== "string") return undefined;
-  const data = PNG_URI.exec(uri)?.[1];
+  const data = pngBase64(uri);
   if (data === undefined || base64Bytes(data) > maxBytes) return undefined;
   if (typeof aspect !== "number" || !(aspect >= MIN_ASPECT && aspect <= MAX_ASPECT)) {
     return undefined;
@@ -46,7 +46,7 @@ function withoutSecrets(type: ContentType, draft: unknown): Draft {
   return storableContent(state).drafts[type];
 }
 
-function parseContent(value: unknown): SharedContent | undefined {
+export function parseSharedContent(value: unknown): SharedContent | undefined {
   const { type, draft } = storedFields<"type" | "draft">(value);
   const known = CONTENT_TYPES.find((candidate) => candidate === type);
   return known ? { type: known, draft: withoutSecrets(known, draft) } : undefined;
@@ -86,7 +86,7 @@ export function parseShared(value: unknown): SharedDesign | undefined {
   if (fields.v !== LINK_VERSION) return undefined;
   const parsed = parseDesign(fields.design);
   if (!parsed.ok) return undefined;
-  const content = fields.content === undefined ? undefined : parseContent(fields.content);
+  const content = fields.content === undefined ? undefined : parseSharedContent(fields.content);
   const logo =
     fields.logo === undefined ? undefined : parseLogoImage(fields.logo, MAX_LINK_LOGO_BYTES);
   return { design: parsed.design, ...(content && { content }), ...(logo && { logo }) };

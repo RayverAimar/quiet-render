@@ -1,22 +1,24 @@
 import {
+  type KeyboardEvent,
   type MouseEvent,
   type RefObject,
   type SyntheticEvent,
   useEffect,
   useRef,
-  useState,
 } from "react";
+import { tabbables, wrapTab } from "./focus";
 
 interface ModalBindings {
   readonly ref: RefObject<HTMLDialogElement | null>;
   readonly onCancel: (event: SyntheticEvent) => void;
   readonly onClick: (event: MouseEvent) => void;
+  readonly onKeyDown: (event: KeyboardEvent) => void;
+  readonly "aria-modal": true;
 }
 
 /**
- * Drives a native `<dialog>` from an `open` prop: the browser supplies the focus trap, Escape,
- * the inert page and the backdrop; a tap on the backdrop closes it. Focus starts on the element
- * marked `data-autofocus`, if any, and goes back to the opener when the dialog closes or unmounts.
+ * A native `<dialog>` driven by `open`. Focus starts on `[data-autofocus]`, else the first control
+ * in `[data-focus-start]`, wraps at either end, and returns to the opener on close or unmount.
  */
 export function useModal(open: boolean, onClose: () => void): ModalBindings {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,7 +31,11 @@ export function useModal(open: boolean, onClose: () => void): ModalBindings {
       opener.current = document.activeElement;
       dialog.showModal();
       // React's autoFocus runs before the dialog is shown, so a field asks with this attribute.
-      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      const start = dialog.querySelector("[data-focus-start]");
+      (
+        dialog.querySelector<HTMLElement>("[data-autofocus]") ??
+        (start && tabbables(start)[0])
+      )?.focus();
     } else if (!open && dialog.open) {
       opener.current = null;
       dialog.close();
@@ -60,28 +66,17 @@ export function useModal(open: boolean, onClose: () => void): ModalBindings {
     onClick(event) {
       if (event.target === ref.current) onClose();
     },
+    onKeyDown(event) {
+      const dialog = ref.current;
+      if (event.key !== "Tab" || event.defaultPrevented || !dialog) return;
+      const stops = tabbables(dialog);
+      const active = document.activeElement;
+      const current = active instanceof HTMLElement ? stops.indexOf(active) : -1;
+      const next = stops[wrapTab(stops.length, current, event.shiftKey) ?? -1];
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+    },
+    "aria-modal": true,
   };
-}
-
-/**
- * True while `open` and until the element's closing transition ends, so a closed overlay keeps
- * no live content mounted yet does not go blank while it fades. Call it after `useModal`.
- */
-export function usePresence(open: boolean, ref: RefObject<HTMLElement | null>): boolean {
-  const [present, setPresent] = useState(open);
-  if (open && !present) setPresent(true);
-
-  useEffect(() => {
-    if (open) return;
-    let current = true;
-    const fading = ref.current?.getAnimations() ?? [];
-    void Promise.allSettled(fading.map((animation) => animation.finished)).then(() => {
-      if (current) setPresent(false);
-    });
-    return () => {
-      current = false;
-    };
-  }, [open, ref]);
-
-  return open || present;
 }

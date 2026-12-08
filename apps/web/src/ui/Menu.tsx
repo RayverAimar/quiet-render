@@ -3,12 +3,12 @@ import { cx } from "../lib/cx";
 import { Icon, type IconName } from "./Icon";
 import "./Menu.css";
 import { type Placement, place, visibleBounds } from "./placement";
+import { useDismiss } from "./useDismiss";
 
 export interface MenuItem<T extends string> {
   readonly id: T;
   readonly label: string;
   readonly icon?: IconName;
-  /** Marks an action that destroys something. */
   readonly danger?: boolean;
 }
 
@@ -53,14 +53,9 @@ export function Menu<T extends string>({
   }, [open, side]);
 
   useEffect(() => {
-    if (!open) return;
-    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    function onPointerDown(event: PointerEvent): void {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    }
-    addEventListener("pointerdown", onPointerDown);
-    return () => removeEventListener("pointerdown", onPointerDown);
+    if (open) root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [open]);
+  useDismiss(open, [root], () => setOpen(false));
 
   function close(): void {
     setOpen(false);

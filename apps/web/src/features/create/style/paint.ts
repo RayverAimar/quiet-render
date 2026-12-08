@@ -5,7 +5,7 @@ export type PaintType = Paint["type"];
 export const MIN_STOPS = 2;
 export const MAX_STOPS = 4;
 const DEFAULT_ANGLE = 135;
-const SECOND_COLOR = "#1a4fd6";
+const SECOND_COLOR = "#1d6a64";
 
 export function paintColors(paint: Paint): string[] {
   return paint.type === "solid" ? [paint.color] : paint.stops.map((stop) => stop.color);

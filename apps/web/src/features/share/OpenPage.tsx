@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useLocation } from "../../app/router";
+import { isBlank } from "../../content/build";
+import { CONTENT } from "../../content/registry";
 import type { MessageKey } from "../../i18n/define";
 import { useT } from "../../i18n/locale";
 import { Page, showToast } from "../../ui";
-import { isBlank } from "../create/content/build";
-import { CONTENT } from "../create/content/registry";
 import { ContentReview } from "./ContentReview";
 import type { ReadLinkResult } from "./link";
 import messages from "./messages";

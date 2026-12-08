@@ -26,7 +26,6 @@ export function Notice({
   );
 }
 
-/** Notices about the same subject, as a list. */
 export function NoticeList({ children }: { readonly children: ReactNode }) {
   return <ul className="ui-notice-list">{children}</ul>;
 }

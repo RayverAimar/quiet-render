@@ -1,6 +1,6 @@
-import type { WarningCode } from "@quiet-render/payloads";
+import type { HiddenKind, WarningCode } from "@quiet-render/payloads";
 import type { MessageKey } from "../../i18n/define";
-import type { ContentKind, HiddenKind, Level } from "./analyze";
+import type { ContentKind, Level } from "./analyze";
 import messages from "./messages";
 
 const { keys } = messages;
@@ -40,4 +40,7 @@ export const LINK_LABELS: Partial<Record<WarningCode, MessageKey>> = {
   "url.idn_host": keys.linkIdn,
   "url.long": keys.linkLong,
   "url.shortener": keys.linkShortener,
+  "url.local_host": keys.linkLocal,
+  "url.dangerous_scheme": keys.linkActive,
+  "url.non_web_scheme": keys.linkApp,
 };

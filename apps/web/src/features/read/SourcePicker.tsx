@@ -58,7 +58,7 @@ export function SourcePicker({
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept="image/*,.svg"
         hidden
         aria-label={t(keys.upload)}
         onChange={(event) => {

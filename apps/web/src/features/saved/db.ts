@@ -1,11 +1,14 @@
 import type { Design } from "@quiet-render/render";
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
-import type { LogoAsset } from "../create/editor/logoAssets";
+import type { LogoAsset } from "../../design/logoAssets";
+import type { SharedContent } from "../share/shared";
 
 export interface SavedDesign {
   readonly id: string;
   readonly name: string;
   readonly design: Design;
+  /** Typed content saved with the style, secrets already removed; absent for a style-only design. */
+  readonly content?: SharedContent;
   /** SVG of the design with sample content. */
   readonly thumbnail: string;
   readonly createdAt: number;

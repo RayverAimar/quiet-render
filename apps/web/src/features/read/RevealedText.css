@@ -6,3 +6,15 @@
   color: var(--negative-ink);
   font-size: var(--fs-xs);
 }
+
+.revealed-secret {
+  letter-spacing: 0.1em;
+}
+
+.revealed-odd {
+  border-radius: var(--radius-chip);
+  background: var(--caution-bg);
+  color: var(--caution-ink);
+  text-decoration: underline wavy;
+  text-underline-offset: 3px;
+}

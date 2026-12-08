@@ -1,35 +1,47 @@
+import { parseHex, relativeLuminance, THRESHOLDS } from "@quiet-render/check";
 import type { Design } from "@quiet-render/render";
 import { useT } from "../../../i18n/locale";
-import { contrastRatio, displayRatio } from "../../../lib/contrast";
-import { ColorField, Pill, type PillTone, SegmentedControl, Switch } from "../../../ui";
+import { displayRatio } from "../../../lib/contrast";
+import {
+  Collapse,
+  Pill,
+  type PillTone,
+  SegmentedControl,
+  type Swatches,
+  Switch,
+} from "../../../ui";
 import { useEditor } from "../editor/useEditor";
 import { style as messages } from "../messages/style";
+import { usePreviewOptions } from "../preview/peek";
+import { ContrastBoost } from "./ContrastBoost";
+import { worstContrast } from "./contrast";
 import { PaintEditor } from "./PaintEditor";
+import { PreviewColorField } from "./PreviewColorField";
 import { paintColors } from "./paint";
 import { Section } from "./Section";
+import { SUGGESTED_BACKGROUNDS, SUGGESTED_PAINTS, swatchNames } from "./swatches";
 
 const WHITE = "#ffffff";
+const BACKGROUND_TYPES = ["solid", "transparent"] as const;
+type BackgroundType = (typeof BACKGROUND_TYPES)[number];
 
 function backdrop(design: Design): string {
   return design.background.type === "solid" ? design.background.color : WHITE;
 }
 
-/** The lowest contrast of any paint against the background, as the scan check measures it. */
-function worstContrast(design: Design): number {
-  const { foreground, eyes } = design;
-  const colors = [foreground, eyes.framePaint, eyes.pupilPaint].flatMap((paint) =>
-    paint ? paintColors(paint) : [],
-  );
-  return Math.min(...colors.map((color) => contrastRatio(color, backdrop(design))));
-}
-
 function ContrastReadout({ design }: { readonly design: Design }) {
   const t = useT();
   const ratio = worstContrast(design);
+  const ground = relativeLuminance(parseHex(backdrop(design)));
+  const inverted = paintColors(design.foreground).every(
+    (color) => relativeLuminance(parseHex(color)) > ground,
+  );
   const [tone, note]: [PillTone, string] =
-    ratio >= 4.5
-      ? ["positive", t(messages.keys.contrastGood)]
-      : ratio >= 3
+    ratio >= THRESHOLDS.contrastWarning
+      ? inverted
+        ? ["caution", t(messages.keys.contrastInverted)]
+        : ["positive", t(messages.keys.contrastGood)]
+      : ratio >= THRESHOLDS.contrastError
         ? ["caution", t(messages.keys.contrastFair)]
         : ["negative", t(messages.keys.contrastPoor)];
   return (
@@ -40,17 +52,42 @@ function ContrastReadout({ design }: { readonly design: Design }) {
   );
 }
 
-function solidColor(design: Design, part: "framePaint" | "pupilPaint"): string {
+type EyePart = "framePaint" | "pupilPaint";
+
+function solidColor(design: Design, part: EyePart): string {
   const paint = design.eyes[part] ?? design.foreground;
   return paintColors(paint)[0] ?? "#000000";
+}
+
+const withEyeColor = (design: Design, part: EyePart, color: string): Design => ({
+  ...design,
+  eyes: { ...design.eyes, [part]: { type: "solid", color } },
+});
+
+function withBackground(design: Design, type: BackgroundType, color = backdrop(design)): Design {
+  return { ...design, background: type === "solid" ? { type, color } : { type } };
 }
 
 export function ColorsTab() {
   const t = useT();
   const { design, change, logo } = useEditor();
   const pickerLabel = t(messages.keys.openPicker);
-  const swatches = logo && { label: t(messages.keys.logoColors), colors: logo.palette };
+  const swatches: Swatches = logo
+    ? { label: t(messages.keys.logoColors), colors: logo.palette }
+    : {
+        label: t(messages.keys.suggestedColors),
+        colors: Object.keys(SUGGESTED_PAINTS),
+        names: swatchNames(t, SUGGESTED_PAINTS),
+      };
+  const backgroundSwatches: Swatches = {
+    label: t(messages.keys.suggestedColors),
+    colors: Object.keys(SUGGESTED_BACKGROUNDS),
+    names: swatchNames(t, SUGGESTED_BACKGROUNDS),
+  };
   const ownEyes = Boolean(design.eyes.framePaint ?? design.eyes.pupilPaint);
+  const previewBackground = usePreviewOptions(BACKGROUND_TYPES, (type) =>
+    withBackground(design, type),
+  );
 
   function setEyes(own: boolean): void {
     change((current) => {
@@ -62,20 +99,26 @@ export function ColorsTab() {
     });
   }
 
-  function setEyeColor(part: "framePaint" | "pupilPaint", color: string): void {
-    change(
-      (current) => ({ ...current, eyes: { ...current.eyes, [part]: { type: "solid", color } } }),
-      part,
-    );
-  }
+  const eyeField = (part: EyePart, label: string) => (
+    <PreviewColorField
+      label={label}
+      pickerLabel={pickerLabel}
+      value={solidColor(design, part)}
+      swatches={swatches}
+      previewOf={(color) => withEyeColor(design, part, color)}
+      onValueChange={(color) => change((current) => withEyeColor(current, part, color), part)}
+    />
+  );
 
   return (
     <div className="style-stack">
       <ContrastReadout design={design} />
+      <ContrastBoost />
       <Section title={t(messages.keys.codeColor)}>
         <PaintEditor
           paint={design.foreground}
           swatches={swatches}
+          previewOf={(foreground) => ({ ...design, foreground })}
           onChange={(foreground) => change((current) => ({ ...current, foreground }), "foreground")}
         />
       </Section>
@@ -86,24 +129,12 @@ export function ColorsTab() {
           checked={ownEyes}
           onCheckedChange={setEyes}
         />
-        {ownEyes && (
-          <>
-            <ColorField
-              label={t(messages.keys.eyeFrameColor)}
-              pickerLabel={pickerLabel}
-              value={solidColor(design, "framePaint")}
-              swatches={swatches}
-              onValueChange={(color) => setEyeColor("framePaint", color)}
-            />
-            <ColorField
-              label={t(messages.keys.eyePupilColor)}
-              pickerLabel={pickerLabel}
-              value={solidColor(design, "pupilPaint")}
-              swatches={swatches}
-              onValueChange={(color) => setEyeColor("pupilPaint", color)}
-            />
-          </>
-        )}
+        <Collapse open={ownEyes}>
+          <div className="style-section">
+            {eyeField("framePaint", t(messages.keys.eyeFrameColor))}
+            {eyeField("pupilPaint", t(messages.keys.eyePupilColor))}
+          </div>
+        </Collapse>
       </Section>
       <Section title={t(messages.keys.background)}>
         <SegmentedControl
@@ -113,21 +144,19 @@ export function ColorsTab() {
             { value: "transparent", label: t(messages.keys.transparent) },
           ]}
           value={design.background.type}
-          onValueChange={(type) =>
-            change((current) => ({
-              ...current,
-              background: type === "solid" ? { type, color: backdrop(current) } : { type },
-            }))
-          }
+          onPreview={previewBackground}
+          onValueChange={(type) => change((current) => withBackground(current, type))}
           block
         />
         {design.background.type === "solid" ? (
-          <ColorField
-            label={t(messages.keys.color)}
+          <PreviewColorField
+            label={t(messages.keys.backgroundColor)}
             pickerLabel={pickerLabel}
             value={design.background.color}
+            swatches={backgroundSwatches}
+            previewOf={(color) => withBackground(design, "solid", color)}
             onValueChange={(color) =>
-              change((current) => ({ ...current, background: { type: "solid", color } }), "bg")
+              change((current) => withBackground(current, "solid", color), "bg")
             }
           />
         ) : (

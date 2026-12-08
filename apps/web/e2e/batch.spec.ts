@@ -1,10 +1,15 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { unzipSync } from "fflate";
 import { decodePng, pdfText } from "./support/decode";
 import { watch } from "./support/watch";
 
 test.use({ locale: "es-PE" });
+
+async function choose(page: Page, field: string, option: string): Promise<void> {
+  await page.getByRole("combobox", { name: field }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
 
 const ROWS = Array.from({ length: 20 }, (_, n) => `${n + 1},Mesa ${n + 1}`);
 
@@ -31,9 +36,7 @@ test("twenty pasted rows become a ZIP of PNG files that scan back to their links
   await expect(page.getByRole("button", { name: "Generar ZIP" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Generar PDF de etiquetas" })).toBeDisabled();
   await template.fill("ejemplo.com/mesa/{{numero}}");
-  await page
-    .getByRole("combobox", { name: "Nombre de cada archivo" })
-    .selectOption({ label: "nombre" });
+  await choose(page, "Nombre de cada archivo", "nombre");
   await expect(page.getByText("Las 20 filas están listas")).toBeVisible();
   await expect(page.getByRole("img", { name: "Código de la fila 1", exact: true })).toBeVisible();
   await expect(page.getByText("Escanea bien", { exact: true })).toHaveCount(3);
@@ -98,9 +101,7 @@ test("label captions in Central European letters print as real text", async ({ p
     .getByRole("textbox", { name: "O pega las filas" })
     .fill(["numero,nombre", ...names.map((name, n) => `${n + 1},${name}`)].join("\n"));
   await page.getByRole("button", { name: "Usar estas filas" }).click();
-  await page
-    .getByRole("combobox", { name: "Texto bajo el código en la hoja de etiquetas" })
-    .selectOption({ label: "nombre" });
+  await choose(page, "Texto bajo el código en la hoja de etiquetas", "nombre");
   await expect(page.getByText(/El texto de la fila 6 tiene caracteres/)).toBeVisible();
 
   const [download] = await Promise.all([
@@ -123,17 +124,13 @@ test("the mapping stays when the language changes", async ({ page }) => {
     .getByText("Una plantilla")
     .click();
   await page.getByRole("textbox", { name: "Plantilla" }).fill("ejemplo.com/mesa/{{numero}}");
-  await page
-    .getByRole("combobox", { name: "Nombre de cada archivo" })
-    .selectOption({ label: "nombre" });
+  await choose(page, "Nombre de cada archivo", "nombre");
 
-  await page.getByRole("radiogroup", { name: "Idioma" }).getByText("EN").click();
+  await page.getByRole("radiogroup", { name: "Idioma" }).getByText("English").click();
   await expect(page.getByRole("textbox", { name: "Template" })).toHaveValue(
     "ejemplo.com/mesa/{{numero}}",
   );
-  await expect(
-    page.getByRole("combobox", { name: "Name of each file" }).locator("option:checked"),
-  ).toHaveText("nombre");
+  await expect(page.getByRole("combobox", { name: "Name of each file" })).toHaveText("nombre");
   await expect(page.getByText("All 3 rows are ready")).toBeVisible();
 });
 
@@ -166,9 +163,7 @@ test("a label caption the sheet font can't print names its row", async ({ page }
       ),
     );
   await page.getByRole("button", { name: "Usar estas filas" }).click();
-  await page
-    .getByRole("combobox", { name: "Texto bajo el código en la hoja de etiquetas" })
-    .selectOption({ label: "nombre" });
+  await choose(page, "Texto bajo el código en la hoja de etiquetas", "nombre");
   await expect(page.getByText(/no puede imprimir/)).toHaveText(
     "El texto de la fila 2 tiene caracteres que la hoja no puede imprimir. Saldrán como «?».",
   );

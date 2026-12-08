@@ -1,6 +1,6 @@
 import { type ComponentType, useMemo, useSyncExternalStore } from "react";
 import type { MessageKey } from "../i18n/define";
-import type { IconName } from "../ui/Icon";
+import type { IconName } from "../ui";
 
 export type RoutePath = `/${string}`;
 

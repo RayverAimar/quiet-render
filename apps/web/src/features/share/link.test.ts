@@ -2,7 +2,7 @@ import { defaultDesign, PRESETS } from "@quiet-render/render";
 import { zlibSync } from "fflate";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { toBase64Url } from "./compression";
-import { decodeShared, encodeShared, MAX_FRAGMENT_CHARS, shareUrl } from "./link";
+import { decodeShared, encodeShared, isLongLink, MAX_FRAGMENT_CHARS, shareUrl } from "./link";
 import { MAX_LINK_LOGO_BYTES } from "./shared";
 
 function fragmentOf(json: unknown): string {
@@ -139,4 +139,11 @@ test.each([
 
 test("the share URL replaces any fragment of the page it is made on", () => {
   expect(shareUrl("abc", "https://qr.example/app/#/saved")).toBe("https://qr.example/app/#d=abc");
+});
+
+test("a link of about 5,000 characters is called long, a plain style link is not", async () => {
+  expect(
+    isLongLink(shareUrl(await encodeShared({ design: PRESETS.dots }), "https://example.test/")),
+  ).toBe(false);
+  expect(isLongLink("x".repeat(5000))).toBe(true);
 });

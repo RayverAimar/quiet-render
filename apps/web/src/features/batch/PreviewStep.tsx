@@ -1,13 +1,13 @@
 import type { Purpose } from "@quiet-render/render";
 import { useState } from "react";
+import { download } from "../../export/deliver";
 import { plural, type Translate } from "../../i18n/catalog";
 import { describeWarning } from "../../i18n/describe";
 import { useT } from "../../i18n/locale";
 import { DESKTOP, useMediaQuery } from "../../lib/useMediaQuery";
 import { Button, MiddleTruncate, Notice } from "../../ui";
-import { download } from "../create/export/deliver";
 import { type Table, toCsv } from "./csv/parse";
-import type { CurrentDesign } from "./hooks/useCurrentDesign";
+import type { BatchDesign } from "./hooks/useBatchDesign";
 import messages from "./messages";
 import type { BatchRow } from "./rows/analyze";
 import { describeProblem, rowList } from "./rows/describe";
@@ -25,7 +25,7 @@ interface PreviewStepProps {
   readonly rows: readonly BatchRow[];
   /** File names of the rows that will be generated, by row number. */
   readonly names: ReadonlyMap<number, string>;
-  readonly current: CurrentDesign;
+  readonly current: BatchDesign;
   readonly purpose: Purpose;
 }
 

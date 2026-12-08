@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { buildContent } from "./build";
+import { buildContent } from "../../../content/build";
+import { CONTENT } from "../../../content/registry";
+import { INITIAL_CONTENT } from "../../../content/state";
 import { contentFromPayload } from "./fromPayload";
-import { CONTENT } from "./registry";
-import { INITIAL_CONTENT } from "./state";
 
 const EMV =
   "00020101021126360014com.example.pay0114+5199999999995204000053036045802PE5909Comercio16004Lima6304";
@@ -50,7 +50,7 @@ describe("contentFromPayload", () => {
       startDate: "2026-12-31",
       startTime: "20:00",
       endTime: "23:00",
-      fixedZone: false,
+      timeZone: "floating",
     });
   });
 

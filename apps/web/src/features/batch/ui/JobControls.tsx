@@ -1,4 +1,6 @@
+import { plural } from "../../../i18n/catalog";
 import { useT } from "../../../i18n/locale";
+import { app } from "../../../i18n/messages/app";
 import { Announcement, Button, type ButtonProps, type IconName, Notice } from "../../../ui";
 import type { Job } from "../hooks/useJob";
 import messages from "../messages";
@@ -31,19 +33,26 @@ export function JobControls({
   const state = job.state.status !== "idle" && job.state.id === id ? job.state : undefined;
   const running = state?.status === "running";
   const failed = state?.status === "failed";
+  const cancelled = state?.status === "cancelled";
   const busy = job.state.status === "running";
   const count = running
     ? t(messages.keys.progress, { completed: state.completed, total: state.total })
     : "";
+  const outcome = cancelled
+    ? plural(t, state.total, messages.keys.cancelledOne, messages.keys.cancelledOther, {
+        completed: state.completed,
+        total: state.total,
+      })
+    : report;
   const announced = running
-    ? t(messages.keys.jobStarted, { total: state.total })
+    ? plural(t, state.total, messages.keys.jobStartedOne, messages.keys.jobStartedOther)
     : failed
       ? t(messages.keys.jobFailed)
-      : report;
+      : outcome;
   return (
     <div className="batch-job">
       {running ? (
-        <>
+        <div className="batch-job__running">
           <div className="batch-job__progress">
             <progress
               className="batch-progress"
@@ -58,17 +67,20 @@ export function JobControls({
             </span>
           </div>
           <Button icon="x" onClick={job.cancel}>
-            {t(messages.keys.cancel)}
+            {t(app.keys.cancel)}
           </Button>
-        </>
+        </div>
       ) : (
-        <>
-          <Button variant={variant} icon={icon} block disabled={disabled || busy} onClick={onStart}>
-            {label}
-          </Button>
-          {failed && <Notice tone="danger">{t(messages.keys.jobFailed)}</Notice>}
-          {!failed && report && <p className="batch-job__report">{report}</p>}
-        </>
+        <Button variant={variant} icon={icon} block disabled={disabled || busy} onClick={onStart}>
+          {label}
+        </Button>
+      )}
+      {failed ? (
+        <Notice tone="danger">{t(messages.keys.jobFailed)}</Notice>
+      ) : (
+        <p className="batch-job__report" data-outcome={cancelled ? "cancelled" : undefined}>
+          {running ? "" : outcome}
+        </p>
       )}
       <Announcement message={announced} />
     </div>

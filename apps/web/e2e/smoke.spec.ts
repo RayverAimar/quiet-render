@@ -11,17 +11,17 @@ test("every section opens from the navigation, and the language and theme switch
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Secciones" });
   for (const [link, heading] of [
-    ["Guardados", "Mis diseños"],
-    ["Varios", "Generar varios desde CSV"],
+    ["Mis diseños", "Mis diseños"],
+    ["Por lotes", "Generar varios desde CSV"],
     ["Leer", "¿Qué hace este QR?"],
-    ["Acerca", "Privacidad y cómo funciona"],
+    ["Privacidad", "Privacidad y cómo funciona"],
   ] as const) {
     await nav.getByRole("link", { name: link }).click();
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeFocused();
     await expect(page).toHaveTitle(`${heading} · Quiet Render`);
   }
 
-  await page.getByRole("radiogroup", { name: "Idioma" }).getByText("EN").click();
+  await page.getByRole("radiogroup", { name: "Idioma" }).getByText("English").click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Privacy and how it works" }),
   ).toBeVisible();
@@ -43,19 +43,18 @@ test("every section opens from the navigation, and the language and theme switch
   expect(seen.foreign).toEqual([]);
 });
 
-test("the editor saves, shares and leads to the batch and the reader", async ({
+test("the editor saves and shares, and the batch and the reader are one tap away", async ({
   page,
   baseURL,
 }) => {
   const seen = watch(page, baseURL);
   await page.goto("/");
   await page.getByRole("textbox", { name: "Enlace" }).fill("ejemplo.com/carta");
-  const more = page.getByRole("button", { name: "Más acciones" });
-
-  await more.click();
-  await page.getByRole("menuitem", { name: "Guardar en Mis diseños" }).click();
+  await page.getByRole("button", { name: "Guardar en Mis diseños" }).click();
+  await page.getByRole("textbox", { name: "Nombre" }).fill("Diseño 1");
+  await page.getByRole("button", { name: "Guardar diseño", exact: true }).click();
   const toast = page.locator(".ui-toast").filter({ hasText: "Guardado como «Diseño 1»." });
-  await toast.getByRole("button", { name: "Ver" }).click();
+  await toast.getByRole("button", { name: "Ver en Mis diseños" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Diseño 1" })).toBeVisible();
 
   await page
@@ -63,8 +62,7 @@ test("the editor saves, shares and leads to the batch and the reader", async ({
     .getByRole("link", { name: "Crear" })
     .click();
   await page.getByRole("textbox", { name: "Enlace", exact: true }).fill("ejemplo.com/carta");
-  await more.click();
-  await page.getByRole("menuitem", { name: "Copiar enlace del diseño" }).click();
+  await page.getByRole("button", { name: "Compartir diseño" }).click();
   const dialog = page.getByRole("dialog", { name: "Compartir diseño" });
   const link = dialog.getByRole("textbox", { name: "Enlace del diseño" });
   await expect(link).toHaveValue(/#d=/);
@@ -73,17 +71,31 @@ test("the editor saves, shares and leads to the batch and the reader", async ({
   await expect(link).not.toHaveValue(styleOnly);
   await dialog.getByRole("button", { name: "Cerrar" }).click();
 
-  for (const [item, heading] of [
-    ["Generar varios desde CSV", "Generar varios desde CSV"],
-    ["Leer un QR que ya tienes", "¿Qué hace este QR?"],
+  for (const [link, heading] of [
+    ["Por lotes", "Generar varios desde CSV"],
+    ["Leer", "¿Qué hace este QR?"],
   ] as const) {
     await page.goto("/#/");
-    await more.click();
-    await page.getByRole("menuitem", { name: item }).click();
+    await page
+      .getByRole("navigation", { name: "Secciones" })
+      .getByRole("link", { name: link })
+      .click();
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   }
   expect(seen.errors).toEqual([]);
   expect(seen.foreign).toEqual([]);
+});
+
+test("on a phone the sections sit behind one menu", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menú" }).click();
+  const menu = page.getByRole("dialog", { name: "Menú" });
+  await menu.getByRole("link", { name: "Privacidad" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Privacidad y cómo funciona" }),
+  ).toBeVisible();
+  await expect(menu).toBeHidden();
 });
 
 test("a share fragment opens the Create page", async ({ page }) => {
@@ -106,7 +118,7 @@ test("the app keeps working offline after the first visit", async ({ page, conte
   await expect(page.getByRole("button", { name: "Escanea bien" })).toBeVisible();
   await page
     .getByRole("navigation", { name: "Secciones" })
-    .getByRole("link", { name: "Acerca" })
+    .getByRole("link", { name: "Privacidad" })
     .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacidad y cómo funciona");
 });

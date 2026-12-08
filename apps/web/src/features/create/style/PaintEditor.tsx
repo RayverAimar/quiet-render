@@ -1,14 +1,9 @@
-import type { Paint } from "@quiet-render/render";
+import type { Design, Paint } from "@quiet-render/render";
 import { useT } from "../../../i18n/locale";
-import {
-  Button,
-  ColorField,
-  IconButton,
-  SegmentedControl,
-  Slider,
-  type Swatches,
-} from "../../../ui";
+import { Button, IconButton, SegmentedControl, Slider, type Swatches } from "../../../ui";
 import { style as messages } from "../messages/style";
+import { usePreviewOptions } from "../preview/peek";
+import { PreviewColorField } from "./PreviewColorField";
 import {
   addStop,
   asPaintType,
@@ -19,35 +14,42 @@ import {
   setStopColor,
 } from "./paint";
 
+const PAINT_TYPES: readonly PaintType[] = ["solid", "linear", "radial"];
+
 interface PaintEditorProps {
   readonly paint: Paint;
   readonly onChange: (paint: Paint) => void;
+  /** The design with another paint, for trying options on the stage. */
+  readonly previewOf: (paint: Paint) => Design;
   readonly swatches?: Swatches | undefined;
 }
 
-export function PaintEditor({ paint, onChange, swatches }: PaintEditorProps) {
+export function PaintEditor({ paint, onChange, previewOf, swatches }: PaintEditorProps) {
   const t = useT();
   const pickerLabel = t(messages.keys.openPicker);
-  const types: readonly { value: PaintType; label: string }[] = [
-    { value: "solid", label: t(messages.keys.solid) },
-    { value: "linear", label: t(messages.keys.linear) },
-    { value: "radial", label: t(messages.keys.radial) },
-  ];
+  const labels = {
+    solid: t(messages.keys.solid),
+    linear: t(messages.keys.linear),
+    radial: t(messages.keys.radial),
+  } as const;
+  const previewType = usePreviewOptions(PAINT_TYPES, (type) => previewOf(asPaintType(paint, type)));
   return (
     <>
       <SegmentedControl
         label={t(messages.keys.paintType)}
-        options={types}
+        options={PAINT_TYPES.map((value) => ({ value, label: labels[value] }))}
         value={paint.type}
+        onPreview={previewType}
         onValueChange={(type) => onChange(asPaintType(paint, type))}
         block
       />
       {paint.type === "solid" ? (
-        <ColorField
+        <PreviewColorField
           label={t(messages.keys.color)}
           pickerLabel={pickerLabel}
           value={paint.color}
           swatches={swatches}
+          previewOf={(color) => previewOf({ ...paint, color })}
           onValueChange={(color) => onChange({ ...paint, color })}
         />
       ) : (
@@ -55,11 +57,12 @@ export function PaintEditor({ paint, onChange, swatches }: PaintEditorProps) {
           {paint.stops.map((stop, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: stops have no identity but their place
             <div key={index} className="style-stop">
-              <ColorField
+              <PreviewColorField
                 label={t(messages.keys.stopColor, { index: index + 1 })}
                 pickerLabel={pickerLabel}
                 value={stop.color}
                 swatches={swatches}
+                previewOf={(color) => previewOf(setStopColor(paint, index, color))}
                 onValueChange={(color) => onChange(setStopColor(paint, index, color))}
               />
               {paint.stops.length > MIN_STOPS && (

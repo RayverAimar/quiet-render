@@ -1,22 +1,15 @@
 import { drawToCanvas, type Ir } from "@quiet-render/render";
 import { type Zippable, zipSync } from "fflate";
 import { compose } from "../../../engine/compose";
-import type { LogoImage } from "../../../engine/protocol";
 import { serveWorker } from "../../../engine/rpc";
 import { svgIdPrefixer } from "../../../engine/svgIds";
-import { withPngDensity } from "../../create/export/png";
+import { withPngDensity } from "../../../export/png";
+import { blobOfDataUri } from "../../../lib/dataUri";
 import type { ZipProgress, ZipRequest, ZipResult } from "./protocol";
 import { svgFile } from "./svgFile";
+import { uniformDesign } from "./uniform";
 
 const YIELD_EVERY = 20;
-
-async function bitmapOf(logo: LogoImage): Promise<ImageBitmap> {
-  // fetch() of a data: URI is a connection the content policy refuses.
-  const bytes = Uint8Array.from(atob(logo.uri.slice(logo.uri.indexOf(",") + 1)), (char) =>
-    char.charCodeAt(0),
-  );
-  return createImageBitmap(new Blob([bytes], { type: "image/png" }));
-}
 
 async function png(
   ir: Ir,
@@ -40,8 +33,16 @@ async function png(
 }
 
 serveWorker<ZipRequest, ZipResult, ZipProgress>(async (request, { signal, progress }) => {
-  const { files, design, purpose, logo, format } = request;
-  const bitmap = format === "png" && design.logo && logo ? await bitmapOf(logo) : undefined;
+  const { files, purpose, logo, format } = request;
+  const design = uniformDesign(
+    files.map((file) => file.payload),
+    request.design,
+    purpose,
+  );
+  const bitmap =
+    format === "png" && design.logo && logo
+      ? await createImageBitmap(blobOfDataUri(logo.uri))
+      : undefined;
   const encoder = new TextEncoder();
   const idPrefix = svgIdPrefixer(design, logo);
   const zippable: Zippable = {};

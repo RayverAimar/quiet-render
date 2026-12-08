@@ -9,7 +9,12 @@ import { issues, warnings } from "./messages/payloads";
 
 // Exhaustive by type: a new code in @quiet-render/check fails to compile here until it is listed.
 const modules = import.meta.glob<Record<string, unknown>>(
-  ["./messages/*.ts", "../features/*/messages.ts", "../features/*/messages/*.ts"],
+  [
+    "./messages/*.ts",
+    "../{content,design}/messages.ts",
+    "../features/*/messages.ts",
+    "../features/*/messages/*.ts",
+  ],
   { eager: true },
 );
 
@@ -89,7 +94,7 @@ describe.each(LOCALES)("engine codes in %s", (locale) => {
 
   test("messages fill every placeholder from the code's params", () => {
     const samples = [
-      describeIssue(t, { field: "ssid", code: "too_long", params: { max: 32, unit: "bytes" } }),
+      describeIssue(t, { field: "ssid", code: "too_long", params: { max: 32 } }),
       describeWarning(t, {
         field: "url",
         code: "url.confusable_host",
@@ -129,4 +134,21 @@ test("a contrast finding shows the ratio with the one decimal the colour readout
     params: { ratio: 1.36, paint: "foreground", index: 0, min: 3 },
   } satisfies Finding);
   expect(text).toContain(" 1.3:1");
+});
+
+describe("quiet zone wording", () => {
+  const finding = (modules: number): Finding => ({
+    code: "quiet_zone_small",
+    severity: "warning",
+    params: { modules, min: 4 },
+  });
+
+  test("one module reads singular in both languages", () => {
+    expect(describeFinding(translator("es"), finding(1))).toContain("es de 1 módulo.");
+    expect(describeFinding(translator("en"), finding(1))).toContain("is 1 module.");
+  });
+
+  test("several modules read plural", () => {
+    expect(describeFinding(translator("es"), finding(2))).toContain("es de 2 módulos.");
+  });
 });

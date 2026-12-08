@@ -1,0 +1,29 @@
+.ui-popover {
+  position: absolute;
+  z-index: var(--z-float);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  transform-origin: bottom right;
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--dur), var(--dur-slow), var(--dur-slow);
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .ui-popover[data-open="true"] {
+    opacity: 0;
+    translate: 0 var(--rise);
+    scale: 0.98;
+  }
+}
+
+.ui-popover[data-open="false"] {
+  opacity: 0;
+  translate: 0 calc(var(--rise) / 2);
+  pointer-events: none;
+  transition-duration: var(--dur-exit);
+  transition-timing-function: var(--ease-in);
+}

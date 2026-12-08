@@ -11,7 +11,7 @@ test("a solid colour becomes a two-stop gradient that starts with it", () => {
     angle: 135,
     stops: [
       { offset: 0, color: "#112233" },
-      { offset: 1, color: "#1a4fd6" },
+      { offset: 1, color: "#1d6a64" },
     ],
   });
 });

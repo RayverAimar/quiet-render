@@ -9,31 +9,29 @@
   width: var(--control-h);
   min-height: var(--control-h);
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border: 0;
+  border-radius: var(--radius-pill);
   transition-property: scale, background-color;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease);
 }
 
 .ui-menu__trigger--primary {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .ui-menu__trigger--secondary {
-  border-color: var(--control);
-  background: var(--surface);
+  background: var(--active);
   color: var(--text);
 }
 
 .ui-menu__trigger--ghost {
   background: transparent;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .ui-menu__trigger:disabled {
-  border-color: transparent;
   background: var(--active);
   color: var(--faint);
   cursor: not-allowed;
@@ -55,11 +53,11 @@
 
 @media (hover: hover) {
   .ui-menu__trigger--primary:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--primary) 86%, var(--surface));
+    background: var(--accent-hover);
   }
 
   .ui-menu__trigger--secondary:hover:not(:disabled) {
-    background: var(--raised);
+    background: var(--active-strong);
   }
 
   .ui-menu__trigger--ghost:hover:not(:disabled) {
@@ -74,9 +72,8 @@
   inset-inline-end: 0;
   display: grid;
   min-width: 13rem;
-  padding: var(--sp-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  padding: var(--sp-1-5);
+  border-radius: var(--radius-tile);
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
@@ -93,10 +90,10 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  min-height: var(--control-h);
-  padding: 0 var(--sp-3);
+  min-height: 3rem;
+  padding: 0 var(--sp-4);
   border: 0;
-  border-radius: var(--radius-chip);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font-size: var(--fs-md);

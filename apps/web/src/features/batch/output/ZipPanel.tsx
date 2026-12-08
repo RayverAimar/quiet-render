@@ -1,7 +1,7 @@
+import { cappedDpi, pixelSize, widthMm } from "../../../design/output";
+import { download } from "../../../export/deliver";
 import { useT } from "../../../i18n/locale";
 import { SegmentedControl } from "../../../ui";
-import { cappedDpi, pixelSize, widthMm } from "../../create/editor/output";
-import { download } from "../../create/export/deliver";
 import messages from "../messages";
 import { JobControls } from "../ui/JobControls";
 import { zipper } from "../workers";

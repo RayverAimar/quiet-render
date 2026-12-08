@@ -1,38 +1,65 @@
 import { encodeText } from "@quiet-render/encoder";
-import { defaultDesign, encodeOptionsFor, logoBudget, maxLogoRatio } from "@quiet-render/render";
+import {
+  type Design,
+  defaultDesign,
+  encodeOptionsFor,
+  logoBudget,
+  logoUsage,
+  MAX_LOGO_RATIO,
+} from "@quiet-render/render";
 import { expect, test } from "vitest";
-import { logoUsage } from "../../../engine/facts";
-import { fitLogo, makeRoom, nextLogoRatio, placeLogo, SUGGESTED_LOGO_RATIO } from "./logoRoom";
+import { factsFor } from "../../../engine/facts";
+import {
+  fitLogo,
+  MAX_GROWTH_VERSIONS,
+  makeRoom,
+  placeLogo,
+  SUGGESTED_LOGO_RATIO,
+} from "./logoRoom";
 
 const PAYLOAD = "https://ejemplo.com/carta";
+const LONG = "https://ejemplo.com/eventos/2026/aniversario-del-club?invitado=familia-garcia";
 const withLogo = {
   ...defaultDesign,
   logo: { assetId: "logo", sizeRatio: 0.2, padding: 1, shape: "square", clearModules: true },
 } as const;
 
-test("the next size is five points above today's limit, up to 40%", () => {
-  expect(nextLogoRatio(0.213)).toBe(0.26);
-  expect(nextLogoRatio(0)).toBe(0.1);
-  expect(nextLogoRatio(0.38)).toBe(0.4);
-  expect(nextLogoRatio(0.4)).toBeUndefined();
+test("making room grows the code a few versions and lands the logo below the warning", () => {
+  const before = encodeText(LONG, encodeOptionsFor(withLogo));
+  const room = makeRoom(withLogo, LONG, "screen");
+  if (room.kind !== "grown" || !room.design.logo)
+    throw new Error("expected room for a larger logo");
+  const after = encodeText(LONG, encodeOptionsFor(room.design));
+  expect(room.from).toBe(before.version);
+  expect(after.version).toBe(room.to);
+  expect(room.to - room.from).toBeGreaterThan(0);
+  expect(room.to - room.from).toBeLessThanOrEqual(MAX_GROWTH_VERSIONS);
+  expect(room.sizeRatio).toBeGreaterThan(withLogo.logo.sizeRatio);
+  expect(logoUsage(after, room.design.logo)).toBeLessThan(0.85);
 });
 
-test("making room yields a design whose larger logo is within budget", () => {
-  const before = encodeText(PAYLOAD, encodeOptionsFor(withLogo));
-  const limit = maxLogoRatio(before, withLogo.logo);
-  const grown = makeRoom(withLogo, PAYLOAD, limit);
-  if (!grown?.design.logo) throw new Error("expected room for a larger logo");
-  expect(grown.sizeRatio).toBeGreaterThan(limit);
-  const after = encodeText(PAYLOAD, encodeOptionsFor(grown.design));
-  expect(after.version).toBe(grown.version);
-  expect(after.version).toBeGreaterThan(before.version);
-  expect(logoBudget(after, grown.design.logo).ok).toBe(true);
+test("each press grows further until the logo is at its largest", () => {
+  let design: Design = withLogo;
+  let presses = 0;
+  for (;;) {
+    const room = makeRoom(design, LONG, "screen");
+    if (room.kind !== "grown") {
+      expect(["at-max", "no-gain"]).toContain(room.kind);
+      break;
+    }
+    expect(room.sizeRatio).toBeGreaterThan(design.logo?.sizeRatio ?? 0);
+    design = room.design;
+    presses++;
+    if (presses > 20) throw new Error("growth never stops");
+  }
+  expect(presses).toBeGreaterThan(0);
 });
 
-test("there is nothing to grow without a logo, content or headroom", () => {
-  expect(makeRoom(defaultDesign, PAYLOAD, 0.2)).toBeUndefined();
-  expect(makeRoom(withLogo, "", 0.2)).toBeUndefined();
-  expect(makeRoom(withLogo, PAYLOAD, 0.4)).toBeUndefined();
+test("there is nothing to grow without content, and a logo at the limit says so", () => {
+  expect(makeRoom(withLogo, "", "screen").kind).toBe("no-content");
+  expect(makeRoom(defaultDesign, PAYLOAD, "screen").kind).toBe("no-content");
+  const largest = { ...withLogo, logo: { ...withLogo.logo, sizeRatio: MAX_LOGO_RATIO } };
+  expect(makeRoom(largest, PAYLOAD, "screen").kind).toBe("at-max");
 });
 
 test("a new logo is sized to the budget of the code it lands on", () => {
@@ -45,6 +72,13 @@ test("a new logo is sized to the budget of the code it lands on", () => {
   expect(logoUsage(qr, fitted.logo)).toBeLessThan(0.85);
 });
 
+test("fitting the logo lands on the size the scan check's verdict suggests", () => {
+  const huge = { ...withLogo, logo: { ...withLogo.logo, sizeRatio: 0.4 } };
+  const qr = encodeText(PAYLOAD, encodeOptionsFor(huge));
+  const suggested = factsFor(huge, qr).logo?.quietSizeRatio;
+  expect(fitLogo(huge, PAYLOAD, "screen").logo?.sizeRatio).toBe(suggested);
+});
+
 test("a logo that already fits, or has no content yet, is left alone", () => {
   const small = { ...withLogo, logo: { ...withLogo.logo, sizeRatio: 0.05 } };
   expect(fitLogo(small, PAYLOAD, "screen")).toBe(small);
@@ -52,7 +86,7 @@ test("a logo that already fits, or has no content yet, is left alone", () => {
   expect(fitLogo(defaultDesign, PAYLOAD, "screen")).toBe(defaultDesign);
 });
 
-test("a first logo that would land as a speck grows the code to make room", () => {
+test("a first logo that would land as a speck grows the code a few versions to make room", () => {
   const speck = fitLogo(withLogo, PAYLOAD, "screen").logo?.sizeRatio ?? 0;
   expect(speck).toBeLessThan(SUGGESTED_LOGO_RATIO);
   const placed = placeLogo(withLogo, PAYLOAD, "screen");
@@ -68,4 +102,12 @@ test("the code stays as it is when growing would not make the logo larger", () =
   const small = { ...withLogo, logo: { ...withLogo.logo, sizeRatio: 0.05 } };
   expect(placeLogo(small, PAYLOAD, "screen")).toEqual({ design: small });
   expect(placeLogo(withLogo, "", "screen")).toEqual({ design: withLogo });
+});
+
+test("growing for a logo keeps automatic error correction when it lands on H", () => {
+  const room = makeRoom(withLogo, LONG, "screen");
+  if (room.kind !== "grown") throw new Error("expected room for a larger logo");
+  const { ecl } = encodeText(LONG, encodeOptionsFor(room.design));
+  if (ecl === "H") expect(room.design.ecl).toBe("auto");
+  else expect(room.design.ecl).toBe(ecl);
 });

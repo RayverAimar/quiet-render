@@ -1,7 +1,6 @@
 import { useT } from "../i18n/locale";
 import { app } from "../i18n/messages/app";
-import { Icon } from "../ui/Icon";
-import { Tooltip } from "../ui/Tooltip";
+import { Icon, Tooltip } from "../ui";
 import { useTheme } from "./theme";
 import "./ThemeToggle.css";
 

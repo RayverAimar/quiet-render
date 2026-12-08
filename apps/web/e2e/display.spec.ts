@@ -4,7 +4,7 @@ import { watch } from "./support/watch";
 test.use({ locale: "es-PE" });
 
 async function openDisplay(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Mostrar para escanear con otro teléfono" }).click();
+  await page.getByRole("button", { name: "Pantalla completa" }).click();
   await expect(page.getByRole("dialog", { name: "Escanéalo con otro teléfono" })).toBeVisible();
 }
 
@@ -14,8 +14,7 @@ test("display mode shows the code full screen and closes on Escape, a tap and it
 }) => {
   const seen = watch(page, baseURL);
   await page.goto("/");
-  const show = page.getByRole("button", { name: "Mostrar para escanear con otro teléfono" });
-  await expect(show).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Pantalla completa" })).toHaveCount(0);
 
   await page.getByRole("textbox", { name: "Enlace" }).fill("ejemplo.com/carta");
   await expect(page.getByRole("button", { name: "Escanea bien" })).toBeVisible();
@@ -38,7 +37,7 @@ test("display mode shows the code full screen and closes on Escape, a tap and it
     .getByRole("button", { name: "Haz clic en la pantalla o pulsa Esc para salir." })
     .click();
   await expect(display).toBeHidden();
-  await expect(show).toBeFocused();
+  await expect(page.getByRole("button", { name: "Pantalla completa" })).toBeFocused();
   expect(seen.errors).toEqual([]);
   expect(seen.foreign).toEqual([]);
 });

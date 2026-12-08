@@ -1,3 +1,4 @@
+import { NO_CAMPAIGN } from "@quiet-render/payloads";
 import { defaultDesign, encodeOptionsFor } from "@quiet-render/render";
 import { expect, test } from "vitest";
 import type { Table } from "../csv/parse";
@@ -8,7 +9,10 @@ const EMV =
 
 const fits = makeFitCheck(encodeOptionsFor(defaultDesign, "print"));
 
+const BASE = { campaign: NO_CAMPAIGN, form: { columns: {}, fixed: {} } } as const;
+
 const URL_COLUMN: Mapping = {
+  ...BASE,
   kind: "url",
   source: { mode: "column", column: 1 },
   nameColumn: 0,
@@ -64,7 +68,14 @@ test("a payment payload is refused as text too", () => {
   const table: Table = { columns: ["t"], rows: [[EMV]] };
   const [row] = analyzeRows(
     table,
-    { kind: "text", source: { mode: "column", column: 0 }, nameColumn: null, captionColumn: null },
+    {
+      ...BASE,
+      ...BASE,
+      kind: "text",
+      source: { mode: "column", column: 0 },
+      nameColumn: null,
+      captionColumn: null,
+    },
     fits,
   );
   expect(row?.payload).toBe("");
@@ -78,6 +89,7 @@ test("a template fills each row, and text over a version 40 symbol is too long",
   const rows = analyzeRows(
     table,
     {
+      ...BASE,
       kind: "text",
       source: { mode: "template", template: "Mesa {{numero}}" },
       nameColumn: null,
@@ -101,6 +113,7 @@ test("samples are the first, last and longest good rows, each once", () => {
     rows: [[""], ["a"], ["ccc"], ["bb"], [""]],
   };
   const text: Mapping = {
+    ...BASE,
     kind: "text",
     source: { mode: "column", column: 0 },
     nameColumn: null,
@@ -114,4 +127,87 @@ test("samples are the first, last and longest good rows, each once", () => {
   ]);
   expect(sampleRows(analyzeRows({ columns: ["t"], rows: [["solo"]] }, text, fits))).toHaveLength(1);
   expect(sampleRows([])).toEqual([]);
+});
+
+test("a campaign is added to every link, keeping query parameters and existing utm ones", () => {
+  const table: Table = {
+    columns: ["mesa", "url"],
+    rows: [
+      ["1", "ejemplo.com/a?mesa=1"],
+      ["2", "https://ejemplo.com/b?utm_source=correo"],
+    ],
+  };
+  const rows = analyzeRows(
+    table,
+    {
+      ...URL_COLUMN,
+      campaign: { ...NO_CAMPAIGN, source: "flyer", medium: "qr" },
+    },
+    fits,
+  );
+  expect(rows.map((row) => row.payload)).toEqual([
+    "https://ejemplo.com/a?mesa=1&utm_source=flyer&utm_medium=qr",
+    "https://ejemplo.com/b?utm_source=correo&utm_medium=qr",
+  ]);
+});
+
+test("a campaign never touches text rows", () => {
+  const [row] = analyzeRows(
+    { columns: ["t"], rows: [["https://ejemplo.com"]] },
+    {
+      ...BASE,
+      kind: "text",
+      source: { mode: "column", column: 0 },
+      nameColumn: null,
+      captionColumn: null,
+      campaign: { ...NO_CAMPAIGN, source: "x" },
+    },
+    fits,
+  );
+  expect(row?.payload).toBe("https://ejemplo.com");
+});
+
+const WIFI: Mapping = {
+  ...BASE,
+  kind: "wifi",
+  source: { mode: "column", column: 0 },
+  form: { columns: { ssid: 0, password: 1 }, fixed: { security: "WPA", hidden: false } },
+  nameColumn: null,
+  captionColumn: null,
+};
+
+test("wifi rows are escaped by Create's codec and keep their case", () => {
+  const rows = analyzeRows(
+    {
+      columns: ["red", "clave"],
+      rows: [
+        ["Casa;Ana", "clave:uno\\2"],
+        ["", ""],
+        ["Bar", ""],
+      ],
+    },
+    WIFI,
+    fits,
+  );
+  expect(rows[0]?.payload).toBe("WIFI:T:WPA;S:Casa\\;Ana;P:clave\\:uno\\\\2;;");
+  expect(rows[1]?.problems).toEqual([{ code: "empty" }]);
+  expect(rows[2]?.problems.map((problem) => problem.code)).toEqual(["issue"]);
+});
+
+test("contact rows build a vCard from the mapped columns and the fixed country", () => {
+  const [row] = analyzeRows(
+    { columns: ["nombre", "cel"], rows: [["Ana", "987654321"]] },
+    {
+      ...BASE,
+      kind: "vcard",
+      source: { mode: "column", column: 0 },
+      form: { columns: { firstName: 0, mobile: 1 }, fixed: { country: "PE" } },
+      nameColumn: null,
+      captionColumn: null,
+    },
+    fits,
+  );
+  expect(row?.problems).toEqual([]);
+  expect(row?.payload).toContain("FN:Ana");
+  expect(row?.payload).toContain("+51987654321");
 });

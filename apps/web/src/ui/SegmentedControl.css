@@ -1,7 +1,9 @@
 .ui-segmented {
   display: inline-flex;
-  padding: 2px;
-  border-radius: var(--radius-control);
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--radius-pill);
   background: var(--active);
 }
 
@@ -12,10 +14,11 @@
 .ui-segmented__item {
   position: relative;
   flex: 1 0 auto;
+  min-width: 0;
   cursor: pointer;
 }
 
-/* Concentric with the track: its radius minus the 2px padding. */
+/* Concentric with the track: a pill inside a pill. */
 .ui-segmented__face {
   display: flex;
   align-items: center;
@@ -23,20 +26,22 @@
   gap: var(--sp-2);
   min-height: calc(var(--control-h) - 4px);
   padding: 0 var(--sp-4);
-  border-radius: calc(var(--radius-control) - 2px);
+  border-radius: var(--radius-pill);
   color: var(--muted);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-md);
+  font-weight: 500;
   white-space: nowrap;
   user-select: none;
-  transition-property: background-color, color;
+  transition-property: background-color, color, box-shadow;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease);
 }
 
 .ui-segmented--sm .ui-segmented__face {
-  min-height: calc(var(--control-h) - 0.75rem);
+  min-width: 2.75rem;
+  min-height: 2.25rem;
   padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
 }
 
 @media (hover: hover) {
@@ -48,7 +53,7 @@
 .ui-segmented__item input:checked + .ui-segmented__face {
   background: var(--selected);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--border);
+  box-shadow: var(--shadow-lift);
 }
 
 .ui-segmented__item input:focus-visible + .ui-segmented__face {
@@ -56,16 +61,10 @@
   outline-offset: 1px;
 }
 
-/* The compact face keeps a 44px hit area wherever controls are sized for touch. */
-@media not ((min-width: 900px) and (pointer: fine)) {
-  .ui-segmented--sm .ui-segmented__item {
-    margin-block: -6px;
-    padding-block: 6px;
-  }
-
-  .ui-segmented--sm .ui-segmented__face {
-    min-width: var(--control-h);
-  }
+/* The compact face keeps a 44px hit area. */
+.ui-segmented--sm .ui-segmented__item {
+  margin-block: -4px;
+  padding-block: 4px;
 }
 
 @media (forced-colors: active) {

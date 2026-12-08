@@ -1,5 +1,5 @@
 import { type Ir, toSvg } from "@quiet-render/render";
-import { withPrintSize } from "../../create/export/svgSize";
+import { withPrintSize } from "../../../export/svgSize";
 import type { ZipRequest } from "./protocol";
 
 type SvgFileRequest = Pick<ZipRequest, "design" | "purpose" | "logo" | "widthPx" | "widthMm">;

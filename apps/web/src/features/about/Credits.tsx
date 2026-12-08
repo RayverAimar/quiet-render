@@ -18,7 +18,7 @@ const CREDITS: readonly Credit[] = [
   },
   { name: "jsPDF · svg2pdf.js", role: messages.keys.creditPdf, license: "MIT" },
   {
-    name: "Bricolage Grotesque · Instrument Sans · DM Mono",
+    name: "Newsreader · Albert Sans · Bricolage Grotesque · Instrument Sans · DM Mono",
     role: messages.keys.creditFonts,
     license: "SIL OFL 1.1",
   },

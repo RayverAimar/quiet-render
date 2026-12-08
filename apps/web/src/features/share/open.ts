@@ -1,5 +1,5 @@
+import type { CurrentDesign } from "../../design/persistence";
 import { openedInbox } from "./arrival";
-import type { CurrentDesign } from "./createState";
 import messages from "./messages";
 import type { SharedContent, SharedDesign } from "./shared";
 
@@ -11,7 +11,7 @@ const NOTICES = {
 
 export interface OpenOptions {
   readonly notice: keyof typeof NOTICES;
-  /** Opened too, which keeps it on this device: only after the person agreed. */
+  /** Opened too, only after the person agreed; whether it stays on this device is their setting. */
   readonly content?: SharedContent | undefined;
 }
 

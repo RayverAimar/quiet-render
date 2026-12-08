@@ -1,4 +1,4 @@
-import { fileStem } from "../../create/export/fileName";
+import { fileStem } from "../../../export/fileName";
 
 /**
  * One unique name per row: the stem of its name cell, or its row number padded to sort well.

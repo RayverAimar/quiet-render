@@ -3,7 +3,7 @@ import { defineMessages } from "../define";
 
 export const findings = defineMessages<FindingCode>("finding", {
   es: {
-    decode_failed: "Un lector real no pudo leer este diseño.",
+    decode_failed: "Nuestro lector de prueba no pudo leerlo: probablemente ilegible.",
     decode_mismatch: "El lector leyó un contenido distinto al tuyo ({case}).",
     lab_case_failed: "Falló la prueba «{case}».",
     contrast_too_low:
@@ -13,20 +13,20 @@ export const findings = defineMessages<FindingCode>("finding", {
     inverted_polarity:
       "El código es más claro que el fondo. Algunos lectores no leen códigos invertidos.",
     quiet_zone_small:
-      "El margen blanco es de {modules} módulos. La norma pide {min} para que la cámara encuentre el código.",
+      "El margen blanco es de {modules}. La norma pide {min} módulos para que la cámara encuentre el código.",
     module_scale_small:
       "Los módulos ocupan {scale} de su celda. Por debajo de {min} los lectores empiezan a fallar.",
     logo_over_budget: "El logo tapa más de lo que la corrección de errores puede recuperar.",
     logo_near_budget: "El logo usa casi todo lo que la corrección de errores puede recuperar.",
     print_module_small:
-      "A ese tamaño cada módulo mide {moduleMm} mm. Hace falta {minModuleMm} mm: imprímelo a {minSideCm} cm de lado o más.",
+      "A ese tamaño cada módulo mide {moduleMm}\u00a0mm. Hace falta {minModuleMm}\u00a0mm: imprímelo a {minSideCm}\u00a0cm de lado o más.",
     print_size_unknown: "No pudimos calcular el tamaño mínimo de impresión para este diseño.",
     transparent_background:
       "El fondo es transparente: lo evaluamos como si se imprimiera sobre blanco.",
     advisory_decode_failed: "Un segundo lector ({decoder}) no coincidió: {result}.",
   },
   en: {
-    decode_failed: "A real scanner could not read this design.",
+    decode_failed: "Our test scanner couldn't read it: likely unreadable.",
     decode_mismatch: "The scanner read different content from yours ({case}).",
     lab_case_failed: "The “{case}” test failed.",
     contrast_too_low:
@@ -36,12 +36,12 @@ export const findings = defineMessages<FindingCode>("finding", {
     inverted_polarity:
       "The code is lighter than the background. Some scanners don't read inverted codes.",
     quiet_zone_small:
-      "The quiet zone is {modules} modules. The standard asks for {min} so cameras can find the code.",
+      "The quiet zone is {modules}. The standard asks for {min} modules so cameras can find the code.",
     module_scale_small: "Modules fill {scale} of their cell. Below {min} scanners start to fail.",
     logo_over_budget: "The logo covers more than error correction can recover.",
     logo_near_budget: "The logo uses almost everything error correction can recover.",
     print_module_small:
-      "At that size each module is {moduleMm} mm. It needs {minModuleMm} mm: print it {minSideCm} cm wide or more.",
+      "At that size each module is {moduleMm}\u00a0mm. It needs {minModuleMm}\u00a0mm: print it {minSideCm}\u00a0cm wide or more.",
     print_size_unknown: "We couldn't work out the smallest print size for this design.",
     transparent_background: "The background is transparent: we test it as if printed on white.",
     advisory_decode_failed: "A second scanner ({decoder}) disagreed: {result}.",
@@ -56,7 +56,7 @@ export const fixes = defineMessages<FixCode>("fix", {
     increase_quiet_zone: "Ampliar el margen a {modules} módulos",
     increase_module_scale: "Agrandar los módulos a {minScale}",
     disable_inverted: "Usar código oscuro sobre fondo claro",
-    enlarge_print_size: "Imprimir a {minSideCm} cm de lado",
+    enlarge_print_size: "Imprimir a {minSideCm}\u00a0cm de lado",
   },
   en: {
     increase_contrast: "Raise contrast to {minRatio}:1",
@@ -65,7 +65,7 @@ export const fixes = defineMessages<FixCode>("fix", {
     increase_quiet_zone: "Widen the quiet zone to {modules} modules",
     increase_module_scale: "Enlarge modules to {minScale}",
     disable_inverted: "Use a dark code on a light background",
-    enlarge_print_size: "Print it {minSideCm} cm wide",
+    enlarge_print_size: "Print it {minSideCm}\u00a0cm wide",
   },
 });
 
@@ -111,6 +111,11 @@ export const paints = defineMessages<"foreground" | "eye">("paint", {
   en: { foreground: "the modules", eye: "the eyes" },
 });
 
+export const moduleCounts = defineMessages<"one" | "other">("moduleCount", {
+  es: { one: "{count} módulo", other: "{count} módulos" },
+  en: { one: "{count} module", other: "{count} modules" },
+});
+
 export const matches = defineMessages<"mismatch" | "none">("match", {
   es: { mismatch: "leyó otro contenido", none: "no leyó nada" },
   en: { mismatch: "it read different content", none: "it read nothing" },
@@ -120,10 +125,23 @@ export const verdicts = defineMessages("verdict", {
   es: {
     green: "Escanea bien",
     amber: "Puede fallar",
-    amberDetail: "Puede fallar con poca luz o en tamaño pequeño.",
-    red: "No se puede leer",
+    amberDetail: "Algunos teléfonos podrían no leerlo.",
+    amberLogo: "El logo tapa casi todo lo que el código puede recuperar.",
+    amberContrast: "El contraste es justo: con poca luz puede fallar.",
+    amberQuietZone: "El margen alrededor del código es angosto.",
+    amberModules: "Los módulos son pequeños dentro de su celda.",
+    amberInverted: "El código es más claro que el fondo.",
+    amberLighting: "Falla con poca luz o con reflejos.",
+    amberResolution: "Falla cuando la cámara lo ve pequeño.",
+    amberOptics: "Falla con la cámara desenfocada o en movimiento.",
+    amberGeometry: "Falla cuando la cámara lo ve de lado.",
+    amberCompression: "Falla en fotos comprimidas.",
+    amberPrint: "No pudimos calcular el tamaño mínimo de impresión.",
+    small: "Muy pequeño",
+    red: "Probablemente ilegible",
     redContrast: "Contraste bajo",
-    redContrastDetail: "Se lee, pero le falta contraste para imprimir.",
+    redContrastDetail: "Con tan poco contraste, muchos teléfonos no lo leen.",
+    redFaintDetail: "Probablemente ilegible: sube el contraste.",
     redLogo: "Logo muy grande",
     redLogoDetail: "Se lee, pero el logo tapa demasiado del código.",
     redRule: "No pasó la prueba",
@@ -136,10 +154,23 @@ export const verdicts = defineMessages("verdict", {
   en: {
     green: "Scans well",
     amber: "May fail",
-    amberDetail: "May fail in low light or at small sizes.",
-    red: "Can't be read",
+    amberDetail: "Some phones might not read it.",
+    amberLogo: "The logo covers almost all the code can recover.",
+    amberContrast: "Contrast is borderline: it may fail in low light.",
+    amberQuietZone: "The margin around the code is narrow.",
+    amberModules: "Modules are small inside their cells.",
+    amberInverted: "The code is lighter than the background.",
+    amberLighting: "It fails in low light or with glare.",
+    amberResolution: "It fails when the camera sees it small.",
+    amberOptics: "It fails with a blurry or moving camera.",
+    amberGeometry: "It fails when the camera sees it at an angle.",
+    amberCompression: "It fails in compressed photos.",
+    amberPrint: "We couldn't work out the smallest print size.",
+    small: "Too small",
+    red: "Likely unreadable",
     redContrast: "Low contrast",
-    redContrastDetail: "It reads, but lacks the contrast to print.",
+    redContrastDetail: "At this contrast, many phones won't read it.",
+    redFaintDetail: "Likely unreadable: raise the contrast.",
     redLogo: "Logo too big",
     redLogoDetail: "It reads, but the logo covers too much of the code.",
     redRule: "Didn't pass the test",
