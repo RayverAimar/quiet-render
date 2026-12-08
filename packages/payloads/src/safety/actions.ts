@@ -32,7 +32,8 @@ function unique(field: string, findings: readonly Warning[]): Warning[] {
 /** `tel:*21*…#` dials a service code (USSD/MMI), such as one that forwards every call elsewhere. */
 export function dialsServiceCode(payload: string): boolean {
   const raw = DIALED.exec(payload.trim())?.[1] ?? "";
-  return /[*#]/.test(decodePercent(raw) ?? raw);
+  // Raw text too: one malformed escape makes the strict decode fail and would hide a `%2A`.
+  return /[*#]|%2a|%23/i.test(raw) || /[*#]/.test(decodePercent(raw) ?? "");
 }
 
 export function isOpenWifi(payload: string): boolean {

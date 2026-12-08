@@ -98,6 +98,11 @@ describe("analyzeUrl rules", () => {
     expect(codes("172.32.0.1")).toContain("url.ip_host");
   });
 
+  it("still checks a domain that starts like a private address", () => {
+    expect(codes("https://10.paypa1.com/")).toContain("url.brand_lookalike");
+    expect(codes("https://10.paypa1.com/")).not.toContain("url.local_host");
+  });
+
   it("does not analyze hosts of dangerous schemes", () => {
     expect(codes("javascript:alert(1)")).toEqual(["url.dangerous_scheme"]);
   });

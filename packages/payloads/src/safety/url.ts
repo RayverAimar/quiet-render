@@ -180,7 +180,9 @@ function brandFinding(brand: Brand, host: string, labels: readonly string[]): Wa
 
 /** Routers, printers and dev servers: reachable only from inside one network. */
 function isLocalHost(host: string): boolean {
-  if (PRIVATE_IPV4.some((range) => range.test(host)) || PRIVATE_IPV6.test(host)) return true;
+  const ipv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+  if ((ipv4 && PRIVATE_IPV4.some((range) => range.test(host))) || PRIVATE_IPV6.test(host))
+    return true;
   return host === "localhost" || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 

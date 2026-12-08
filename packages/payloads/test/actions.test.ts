@@ -21,6 +21,7 @@ describe("text that phones act on", () => {
     ["tel:*21*987654321%23", "phone.service_code"],
     ["tel:*21*987654321#", "phone.service_code"],
     ["SMSTO:*123#:hola", "phone.service_code"],
+    ["tel:%2A21%2A987654321%23%ZZ", "phone.service_code"],
     ["https://paypal.com\\@evil.com/", "url.backslash"],
   ])("flags %j as dangerous", (value, code) => {
     const { warnings } = text.build({ text: value });
