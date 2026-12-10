@@ -67,6 +67,8 @@ const pwa = VitePWA({
       // The label sheet embeds these into its PDFs; browsers load only the woff2 ones.
       "**/instrument-sans-latin*-500-normal-*.woff",
     ],
+    // Only link previews fetch it; the app never shows it offline.
+    globIgnores: ["og-image.png"],
     maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
     cleanupOutdatedCaches: true,
     navigateFallback: "index.html",
